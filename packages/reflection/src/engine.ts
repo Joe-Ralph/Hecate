@@ -121,8 +121,13 @@ export class DefaultReflectionEngine implements ReflectionEngine {
     this.rollupBuilder.themeFinder = semantic
       ? async (startAt, endAt) => {
           const days = Math.max(1, Math.ceil((endAt - startAt) / (24 * 60 * 60 * 1000)));
-          const themes = await semantic.themes(endAt, days, { minSize: 2 });
-          const labels = themes.map((t) => t.phrases[0]).filter(Boolean);
+          // A pair of notes is a coincidence, not a theme of the period; and a
+          // label built around a number ("4am three") names a detail, not a topic.
+          const themes = await semantic.themes(endAt, days, { minSize: 3 });
+          const labels = themes
+            .sort((x, y) => y.nodeIds.length - x.nodeIds.length)
+            .map((t) => t.phrases.find((p) => !/\d/.test(p)))
+            .filter((p): p is string => Boolean(p));
           return [...new Set(labels)];
         }
       : undefined;
