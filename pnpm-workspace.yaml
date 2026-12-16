@@ -4,3 +4,7 @@ packages:
 
 allowBuilds:
   esbuild: true
+  # Pulled in by @huggingface/transformers. Their install scripts are not
+  # needed (prebuilt binaries ship in the package), so they stay switched off.
+  onnxruntime-node: false
+  protobufjs: false

@@ -169,5 +169,9 @@ export interface SettingsMap {
   aiNotificationTime?: string | null;
   /** Turn to-dos the coach finds in notes into task nodes automatically (default on). */
   coachAutoCreateTasks?: boolean;
+  /** Run a small language-understanding model on this device for the coach. Off by default. */
+  coachLocalModel?: boolean;
+  /** Folder or URL holding the model files (`<url>/Xenova/all-MiniLM-L6-v2/...`). Empty = default source. */
+  coachLocalModelUrl?: string;
   [key: string]: any;
 }

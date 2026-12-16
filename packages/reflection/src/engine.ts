@@ -28,6 +28,9 @@ import { dislikeKey } from './scoring/score';
 import { detectAction, actionSignature, ActionItem } from './text/actions';
 import { TaskWriter } from './tasks';
 import { FeedbackKeys } from './feedback/learn';
+import { Embedder } from './embeddings/embedder';
+import { SemanticIndex } from './embeddings/semantic';
+import type { EmbeddingSyncOptions, EmbeddingSyncResult } from './embeddings/store';
 
 export interface EngineUndoState {
   skippedReflection: Reflection;
@@ -58,6 +61,8 @@ export class DefaultReflectionEngine implements ReflectionEngine {
   private consecutiveSkipsToday = 0;
 
   private config: EngineConfig;
+  /** Present only while an on-device embedder is attached. */
+  private semantic: SemanticIndex | null = null;
 
   constructor(
     private adapter: StorageAdapter,
@@ -99,6 +104,40 @@ export class DefaultReflectionEngine implements ReflectionEngine {
     Object.assign(this.config, config);
   }
 
+  /**
+   * Attaches (or with null, detaches) an on-device embedding model. Optional:
+   * without one, or if it fails, the engine behaves as it always has.
+   */
+  setEmbedder(embedder: Embedder | null): void {
+    const semantic = embedder ? new SemanticIndex(this.adapter, embedder) : null;
+    this.semantic = semantic;
+    this.candidateGen.connectionFinder = semantic ? (now) => semantic.findConnections(now) : undefined;
+    this.candidateGen.duplicateFilter = semantic
+      ? (candidates) => semantic.dropDuplicates(candidates, (c) => c.sourceNodeIds[0])
+      : undefined;
+    // Summaries name themes grouped by meaning when the model is available.
+    // Hinted-task detection by the model is deliberately not wired in: on the
+    // evaluation it was too fragile to create tasks from.
+    this.rollupBuilder.themeFinder = semantic
+      ? async (startAt, endAt) => {
+          const days = Math.max(1, Math.ceil((endAt - startAt) / (24 * 60 * 60 * 1000)));
+          const themes = await semantic.themes(endAt, days, { minSize: 2 });
+          const labels = themes.map((t) => t.phrases[0]).filter(Boolean);
+          return [...new Set(labels)];
+        }
+      : undefined;
+  }
+
+  /** Themes, hinted tasks and related notes by meaning; null when no embedder is attached. */
+  getSemanticIndex(): SemanticIndex | null {
+    return this.semantic;
+  }
+
+  /** Embeds new and changed notes within a budget. Resolves to null without a working model. */
+  async syncEmbeddings(opts?: EmbeddingSyncOptions): Promise<EmbeddingSyncResult | null> {
+    return this.semantic ? this.semantic.sync(opts) : null;
+  }
+
   markNodeDirty(nodeId: string): void {
     this.coordinator.markDirty(nodeId).catch(() => {});
   }
@@ -127,6 +166,9 @@ export class DefaultReflectionEngine implements ReflectionEngine {
 
     // 1. Recompute dirty signals
     await this.coordinator.recomputeDirty(200, now);
+
+    // Embedding runs beside the refresh, never in its way; this run uses the vectors already stored
+    void this.semantic?.sync();
 
     // 2. Generate candidates
     const candidates = await this.candidateGen.generateAll(now);

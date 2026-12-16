@@ -7,3 +7,4 @@ export * from './wording/templates';
 export * from './wording/prompts';
 export * from './wording/validate';
 export * from './text/actions';
+export * from './embeddings';

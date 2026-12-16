@@ -99,6 +99,11 @@ export function composeRollupText(digest: RollupDigest, period: 'day' | 'week'):
  */
 export class RollupBuilder {
   private legacyWeeksCleaned = false;
+  /**
+   * Optional source of themes grouped by meaning (an on-device model). When
+   * it is unset, fails, or finds nothing, themes are key phrases as before.
+   */
+  themeFinder?: (startAt: number, endAt: number) => Promise<string[] | null>;
 
   constructor(private adapter: StorageAdapter) {}
 
@@ -152,7 +157,9 @@ export class RollupBuilder {
       corpusRows.filter((r) => !engineTasks.has(r.id) && eligibility.isEligible(r.id)).map((r) => plainText(r.content || ''))
     );
 
-    const themes = keyPhrases(texts, corpus, MAX_THEMES).map((p) => p.phrase);
+    const byMeaning = (await this.themeFinder?.(startAt, endAt).catch(() => null)) ?? [];
+    const themes =
+      byMeaning.length > 0 ? byMeaning.slice(0, MAX_THEMES) : keyPhrases(texts, corpus, MAX_THEMES).map((p) => p.phrase);
     const highlights = topRanked(texts, MAX_HIGHLIGHTS).map((i) => excerptOf(texts[i], 120));
 
     const alreadyTasks = await loadCheckboxNodeIds(this.adapter);

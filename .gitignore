@@ -8,3 +8,5 @@ dist
 coverage
 target
 apps/desktop/src-tauri/gen/schemas
+.model-cache
+apps/web/public/models
