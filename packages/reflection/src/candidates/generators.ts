@@ -2,7 +2,7 @@ import { StorageAdapter } from '@hecate/storage';
 import { Candidate, ReflectionKind } from '../types';
 import { EngineConfig, DEFAULT_CONFIG } from '../config';
 import { getOpenLoops } from '../signals/loops';
-import { findUnlinkedConnections } from '../signals/connections';
+import { findUnlinkedConnections, UnlinkedConnectionPair } from '../signals/connections';
 import { computeBalanceGaps, inferCategoryFromTags } from '../signals/balance';
 import { computeTopicTrends } from '../signals/topics';
 import { getUserContext } from '../signals/context';
@@ -10,6 +10,12 @@ import { isUnrevisited } from '../signals/revisit';
 import { EVERGREEN_LIBRARY, filterEvergreenLibrary, getTimeOfDay } from '../evergreen/library';
 
 export class CandidateGenerator {
+  /**
+   * Optional replacement for the word-overlap connection finder (set when an
+   * on-device embedder is attached). Returning null falls back to word overlap.
+   */
+  connectionFinder?: (now: number) => Promise<UnlinkedConnectionPair[] | null>;
+
   constructor(
     private adapter: StorageAdapter,
     private config: EngineConfig = DEFAULT_CONFIG
@@ -167,7 +173,7 @@ export class CandidateGenerator {
     }
 
     // 6. connect: S5 unlinked pairs
-    const pairs = await findUnlinkedConnections(this.adapter, now);
+    const pairs = (await this.connectionFinder?.(now)) ?? (await findUnlinkedConnections(this.adapter, now));
     for (const pair of pairs.slice(0, 3)) {
       candidates.push({
         kind: 'connect',

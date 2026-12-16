@@ -24,6 +24,9 @@ import { PreferenceLearner } from './feedback/learn';
 import { RollupBuilder } from './rollups/build';
 import { SeededRNG } from './scoring/bandit';
 import { EVERGREEN_LIBRARY, filterEvergreenLibrary } from './evergreen/library';
+import { Embedder } from './embeddings/embedder';
+import { SemanticIndex } from './embeddings/semantic';
+import type { EmbeddingSyncOptions, EmbeddingSyncResult } from './embeddings/store';
 
 export interface EngineUndoState {
   skippedReflection: Reflection;
@@ -46,6 +49,8 @@ export class DefaultReflectionEngine implements ReflectionEngine {
   private consecutiveSkipsToday = 0;
 
   private config: EngineConfig;
+  /** Present only while an on-device embedder is attached. */
+  private semantic: SemanticIndex | null = null;
 
   constructor(
     private adapter: StorageAdapter,
@@ -81,6 +86,26 @@ export class DefaultReflectionEngine implements ReflectionEngine {
     }
   }
 
+  /**
+   * Attaches (or with null, detaches) an on-device embedding model. Optional:
+   * without one, or if it fails, the engine behaves as it always has.
+   */
+  setEmbedder(embedder: Embedder | null): void {
+    const semantic = embedder ? new SemanticIndex(this.adapter, embedder) : null;
+    this.semantic = semantic;
+    this.candidateGen.connectionFinder = semantic ? (now) => semantic.findConnections(now) : undefined;
+  }
+
+  /** Themes, hinted tasks and related notes by meaning; null when no embedder is attached. */
+  getSemanticIndex(): SemanticIndex | null {
+    return this.semantic;
+  }
+
+  /** Embeds new and changed notes within a budget. Resolves to null without a working model. */
+  async syncEmbeddings(opts?: EmbeddingSyncOptions): Promise<EmbeddingSyncResult | null> {
+    return this.semantic ? this.semantic.sync(opts) : null;
+  }
+
   markNodeDirty(nodeId: string): void {
     this.coordinator.markDirty(nodeId).catch(() => {});
   }
@@ -109,6 +134,9 @@ export class DefaultReflectionEngine implements ReflectionEngine {
 
     // 1. Recompute dirty signals
     await this.coordinator.recomputeDirty(200, now);
+
+    // Embedding runs beside the refresh, never in its way; this run uses the vectors already stored
+    void this.semantic?.sync();
 
     // 2. Generate candidates
     const candidates = await this.candidateGen.generateAll(now);

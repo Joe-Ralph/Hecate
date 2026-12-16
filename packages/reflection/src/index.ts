@@ -6,3 +6,4 @@ export * from './scoring/bandit';
 export * from './wording/templates';
 export * from './wording/prompts';
 export * from './wording/validate';
+export * from './embeddings';
