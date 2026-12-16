@@ -16,10 +16,6 @@ export class SettingsRepository {
     if (rows.length === 0) {
       return {
         theme: 'dark',
-        aiEnabled: false,
-        aiProvider: 'mock',
-        aiWindowDays: 7,
-        aiMaxTasks: 4,
       };
     }
     try {
@@ -27,6 +23,16 @@ export class SettingsRepository {
     } catch {
       return {};
     }
+  }
+
+  /** Stores exactly these settings, dropping any key not present. */
+  async replaceSettings(settings: SettingsMap): Promise<SettingsMap> {
+    await this.adapter.execute(
+      `INSERT INTO settings (key, value) VALUES ('general', ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      [JSON.stringify(settings)]
+    );
+    return settings;
   }
 
   async updateSettings(partial: Partial<SettingsMap>): Promise<SettingsMap> {

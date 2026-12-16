@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Settings, Shield, Download, Upload, Cpu, Check } from 'lucide-react';
 import { SettingsMap, parseTanaPaste } from '@hecate/core';
 import { useWorkspaceStore } from '../store/workspaceStore';
-import { aiKey, backupDatabase, isDesktop } from '../platform/desktop';
+import { backupDatabase, isDesktop } from '../platform/desktop';
 import { applyLocalModelSetting, getLocalModelStatus, onLocalModelStatus } from '../ai/localModel';
 import { LOCAL_MODEL_DOWNLOAD_MB } from '../ai/localEmbedder';
 
@@ -16,15 +16,9 @@ export const SettingsPage: React.FC = () => {
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const outlineInputRef = useRef<HTMLInputElement>(null);
 
-  // Desktop only: AI key in the OS keychain, database backup
+  // Desktop only: database backup
   const desktop = isDesktop();
-  const [keyStored, setKeyStored] = useState(false);
-  const [keyInput, setKeyInput] = useState('');
   const [desktopStatus, setDesktopStatus] = useState<{ ok: boolean; message: string } | null>(null);
-
-  useEffect(() => {
-    if (desktop) aiKey.exists().then(setKeyStored).catch(() => setKeyStored(false));
-  }, [desktop]);
 
   const runDesktopAction = async (action: () => Promise<string | null>) => {
     try {
@@ -34,21 +28,6 @@ export const SettingsPage: React.FC = () => {
       setDesktopStatus({ ok: false, message: err?.message || String(err) });
     }
   };
-
-  const handleSaveKey = () =>
-    runDesktopAction(async () => {
-      await aiKey.save(keyInput.trim());
-      setKeyInput('');
-      setKeyStored(true);
-      return 'API key saved to the system keychain.';
-    });
-
-  const handleRemoveKey = () =>
-    runDesktopAction(async () => {
-      await aiKey.remove();
-      setKeyStored(false);
-      return 'API key removed from the system keychain.';
-    });
 
   const handleBackup = () =>
     runDesktopAction(async () => {
@@ -204,55 +183,19 @@ export const SettingsPage: React.FC = () => {
             </div>
           </section>
 
-          {/* AI Coach Configuration */}
+          {/* Coach */}
           <section className="p-5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[10px]">
             <div className="flex items-center space-x-2 text-[13px] font-mono uppercase tracking-wider text-[var(--accent)] mb-4">
               <Cpu className="w-4 h-4 text-[var(--accent)]" strokeWidth={2} />
-              <span>AI Coach Configuration</span>
+              <span>Coach</span>
             </div>
 
             <div className="space-y-4">
               <div className="flex items-center justify-between py-2 border-b border-[var(--border-subtle)]">
                 <div>
-                  <div className="text-[14px] font-medium text-[var(--text-primary)]">Enable AI Coach</div>
-                  <div className="text-[12px] text-[var(--text-muted)]">
-                    Enables background knowledge digest synthesis and personalized action proposals
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => updateSetting('aiEnabled', !settings.aiEnabled)}
-                  className={`w-11 h-6 rounded-full transition-colors duration-150 p-1 flex items-center cursor-pointer ${
-                    settings.aiEnabled ? 'bg-[var(--accent)] justify-end' : 'bg-[var(--border-subtle)] justify-start'
-                  }`}
-                >
-                  <div className={`w-4 h-4 rounded-full ${settings.aiEnabled ? 'bg-[var(--bg-app)]' : 'bg-[var(--text-muted)]'}`} />
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between py-2 border-b border-[var(--border-subtle)]">
-                <div>
-                  <div className="text-[14px] font-medium text-[var(--text-primary)]">AI Provider Mode</div>
-                  <div className="text-[12px] text-[var(--text-muted)]">
-                    Select local mock synthesis or external LLM provider
-                  </div>
-                </div>
-                <select
-                  value={settings.aiProvider || 'mock'}
-                  onChange={(e) => updateSetting('aiProvider', e.target.value)}
-                  className="h-8 px-3 bg-[var(--bg-raised)] border border-[var(--border-strong)] rounded-[8px] text-[var(--text-primary)] text-[13px] focus:outline-none cursor-pointer"
-                >
-                  <option value="mock">Local Deterministic Mock (Offline)</option>
-                  <option value="anthropic">Anthropic (Claude)</option>
-                  <option value="openai-compatible">OpenAI-compatible endpoint</option>
-                  <option value="ollama">Ollama (local, on-device)</option>
-                </select>
-              </div>
-              <div className="flex items-center justify-between py-2 border-b border-[var(--border-subtle)]">
-                <div>
                   <div className="text-[14px] font-medium text-[var(--text-primary)]">Create tasks from notes</div>
                   <div className="text-[12px] text-[var(--text-muted)]">
-                    To-dos the coach finds in your notes are added to today as tasks (no AI involved)
+                    To-dos the coach finds in your notes are added to today as tasks
                   </div>
                 </div>
                 <button
@@ -319,7 +262,7 @@ export const SettingsPage: React.FC = () => {
               <div className="flex items-center justify-between py-2">
                 <div>
                   <div className="text-[14px] font-medium text-[var(--text-primary)]">
-                    Daily Mini-Task Notification
+                    Daily coach notification
                   </div>
                   <div className="text-[12px] text-[var(--text-muted)]">
                     Local notification time while the app is open (empty = off)
@@ -327,8 +270,8 @@ export const SettingsPage: React.FC = () => {
                 </div>
                 <input
                   type="time"
-                  value={settings.aiNotificationTime || ''}
-                  onChange={(e) => updateSetting('aiNotificationTime', e.target.value || null)}
+                  value={settings.coachNotificationTime || ''}
+                  onChange={(e) => updateSetting('coachNotificationTime', e.target.value || null)}
                   className="h-8 px-2 bg-[var(--bg-raised)] border border-[var(--border-strong)] rounded-[8px] text-[var(--text-primary)] text-[13px] focus:outline-none"
                 />
               </div>
@@ -342,45 +285,6 @@ export const SettingsPage: React.FC = () => {
               </h3>
 
               <div className="space-y-4">
-                <div className="flex items-center justify-between gap-4 py-2 border-b border-[var(--border-subtle)]">
-                  <div>
-                    <div className="text-[14px] font-medium text-[var(--text-primary)]">AI API key</div>
-                    <div className="text-[12px] text-[var(--text-muted)]">
-                      {keyStored
-                        ? 'A key is stored in the system keychain. It is never shown again.'
-                        : 'Stored in the system keychain, not in the database.'}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="password"
-                      aria-label="AI API key"
-                      value={keyInput}
-                      onChange={(e) => setKeyInput(e.target.value)}
-                      placeholder={keyStored ? 'Replace key…' : 'Paste key…'}
-                      autoComplete="off"
-                      className="h-8 w-52 px-2 bg-[var(--bg-raised)] border border-[var(--border-strong)] rounded-[8px] text-[var(--text-primary)] text-[13px] focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleSaveKey}
-                      disabled={!keyInput.trim()}
-                      className="h-8 px-3 bg-[var(--bg-raised)] border border-[var(--border-strong)] hover:border-[var(--text-primary)] rounded-[8px] text-[var(--text-primary)] text-[13px] font-medium cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-default"
-                    >
-                      Save
-                    </button>
-                    {keyStored && (
-                      <button
-                        type="button"
-                        onClick={handleRemoveKey}
-                        className="h-8 px-3 bg-[var(--bg-raised)] border border-[var(--border-strong)] hover:border-[var(--red)] rounded-[8px] text-[var(--text-primary)] text-[13px] font-medium cursor-pointer transition-colors"
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
-                </div>
-
                 <div className="flex items-center justify-between gap-4 py-2">
                   <div>
                     <div className="text-[14px] font-medium text-[var(--text-primary)]">Database backup</div>

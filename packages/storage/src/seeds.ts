@@ -184,10 +184,6 @@ export async function seedStarterWorkspace(adapter: StorageAdapter): Promise<voi
       'general',
       JSON.stringify({
         theme: 'dark',
-        aiEnabled: false,
-        aiProvider: 'mock',
-        aiWindowDays: 7,
-        aiMaxTasks: 4,
       }),
     ]
   );

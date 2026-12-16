@@ -11,7 +11,6 @@ export * from './components/CaptureBar';
 export * from './components/StatusBar';
 export * from './coach/CoachRail';
 export * from './coach/TimerModal';
-export * from './coach/MiniTaskCard';
 export * from './coach/ReflectionCard';
 export * from './coach/ExplainModal';
 export * from './palette/Omnibar';

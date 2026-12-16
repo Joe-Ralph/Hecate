@@ -23,7 +23,7 @@ describe('static reflection engine, end to end on the shared notes', () => {
       idByNote.set(node.id, note.id);
     }
 
-    const engine = new DefaultReflectionEngine(adapter, undefined, undefined, new SeededRNG(42));
+    const engine = new DefaultReflectionEngine(adapter, undefined, new SeededRNG(42));
     let changedEvents = 0;
     engine.on('changed', () => changedEvents++);
 

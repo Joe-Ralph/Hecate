@@ -130,7 +130,7 @@ export const ReflectionsPage: React.FC = () => {
         <div className="pb-4 border-b border-[var(--border-subtle)] flex items-end justify-between">
           <div>
             <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1 font-medium">
-              AI Coach History & Metrics
+              Coach History & Metrics
             </div>
             <h1 className="text-[34px] font-semibold leading-[40px] tracking-[-0.01em] text-[var(--text-primary)]">
               Reflections
@@ -197,7 +197,7 @@ export const ReflectionsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Weekly mini-task stats (REQ-AI-7) */}
+        {/* Weekly coach stats */}
         <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[10px] flex items-center justify-between">
           <div>
             <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1">

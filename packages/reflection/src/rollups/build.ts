@@ -1,6 +1,5 @@
 import { StorageAdapter } from '@hecate/storage';
 import { generateUlid } from '@hecate/core';
-import { AiProvider } from '@hecate/ai';
 import { Rollup } from '../types';
 import { EligibilityChecker } from '../signals/eligibility';
 import { plainText } from '../text/tokens';
@@ -95,7 +94,6 @@ export function composeRollupText(digest: RollupDigest, period: 'day' | 'week'):
 /**
  * Summaries of what the notes of a day or week say. Extractive and
  * deterministic: key phrases (TF-IDF) for themes, TextRank for highlights.
- * The weekly summary may be reworded by an AI provider when one is given.
  */
 export class RollupBuilder {
   private legacyWeeksCleaned = false;
@@ -302,10 +300,9 @@ export class RollupBuilder {
 
   /**
    * The summary of the current Monday-to-Sunday week (local time). One row
-   * per week, rewritten only when the notes changed. Without a provider
-   * the text is fully deterministic.
+   * per week, rewritten only when the notes changed.
    */
-  async buildWeeklyRollup(provider?: AiProvider, now: number = Date.now()): Promise<Rollup> {
+  async buildWeeklyRollup(now: number = Date.now()): Promise<Rollup> {
     await this.removeLegacyWeeklyRows();
     const { startAt, endAt } = weekBounds(now);
 
@@ -314,32 +311,8 @@ export class RollupBuilder {
     const inputHash = `week:${startAt}:${fnv1a(JSON.stringify([extractive, digest.topics, digest.noteCount]))}`;
 
     const existing = await this.existingRow('week', startAt);
-    const wantLlm = Boolean(provider) && digest.noteCount > 0;
-    if (existing && existing.input_hash === inputHash && (existing.source === 'llm') === wantLlm) {
+    if (existing && existing.input_hash === inputHash && existing.source === 'extractive') {
       return this.toRollup(existing);
-    }
-
-    let text = extractive;
-    let source: 'extractive' | 'llm' = 'extractive';
-    if (provider && wantLlm) {
-      try {
-        const facts = [
-          `${digest.noteCount} notes touched`,
-          `${digest.tasksCompleted} tasks completed`,
-          `${digest.openActionItems} open to-dos found in notes`,
-          `themes: ${digest.themes.join(', ') || 'none'}`,
-          `highlights: ${digest.highlights.map((h) => `"${h}"`).join(' | ') || 'none'}`,
-        ].join('; ');
-        const generated = await provider.complete({
-          system: 'You summarize personal knowledge progress warmly and concisely. Use only the facts given.',
-          user: `Write a short weekly summary (2-3 sentences, max 70 words) of what these notes were about. Facts: ${facts}. Return plain text only.`,
-          maxTokens: 140,
-        });
-        if (generated?.trim()) {
-          text = generated.trim();
-          source = 'llm';
-        }
-      } catch {}
     }
 
     return this.save(
@@ -348,10 +321,10 @@ export class RollupBuilder {
         period: 'week',
         start_at: startAt,
         end_at: endAt,
-        text,
+        text: extractive,
         topics: digest.topics,
         node_count: digest.noteCount,
-        source,
+        source: 'extractive',
         input_hash: inputHash,
       },
       now

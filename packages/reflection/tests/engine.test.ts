@@ -5,18 +5,6 @@ import { SeededRNG, sampleBeta } from '../src/scoring/bandit';
 import { computeCandidateScore } from '../src/scoring/score';
 import { selectSlotsAndReserve } from '../src/scoring/select';
 import { CandidateGenerator } from '../src/candidates/generators';
-import { AiProvider, AiCompletionRequest } from '@hecate/ai';
-
-class MockSlowAiProvider implements AiProvider {
-  id: 'mock' = 'mock';
-  constructor(private delayMs = 100, private response = '{}') {}
-  async complete(_req: AiCompletionRequest): Promise<string> {
-    if (this.delayMs > 0) {
-      await new Promise((r) => setTimeout(r, this.delayMs));
-    }
-    return this.response;
-  }
-}
 
 describe('Hecate Reflection Engine Acceptance Suite (README Section 17)', () => {
   let adapter: MemoryStorageAdapter;
@@ -27,7 +15,7 @@ describe('Hecate Reflection Engine Acceptance Suite (README Section 17)', () => 
     adapter = new MemoryStorageAdapter();
     await adapter.init();
     db = await HecateDatabase.create(adapter);
-    engine = new DefaultReflectionEngine(adapter, undefined, undefined, new SeededRNG(42));
+    engine = new DefaultReflectionEngine(adapter, undefined, new SeededRNG(42));
   });
 
   // Acceptance Test 4: Evergreen without data
@@ -312,29 +300,6 @@ describe('Hecate Reflection Engine Acceptance Suite (README Section 17)', () => 
     });
 
     expect(selection.slots[0].candidate.kind).toBe('journal');
-  });
-
-  // Acceptance Test 12: Invalid JSON
-  it('Acceptance 12: Invalid JSON - Malformed JSON twice results in wording = template and no error shown', async () => {
-    const badProvider = new MockSlowAiProvider(0, 'INVALID NON-JSON RESPONSE');
-    const aiEngine = new DefaultReflectionEngine(adapter, badProvider, {
-      ...engine['config'],
-      aiEnabled: true,
-    });
-
-    const ideaTag = await db.tags.createTag('idea', { color: '#c4b2ff' });
-    const note = await db.nodes.create({ content: 'Design solar sail' });
-    await db.tags.applyTag(note.id, ideaTag.id);
-    const threeDaysAgo = Date.now() - 3 * 24 * 60 * 60 * 1000;
-    await adapter.execute('UPDATE node SET created_at = ?, updated_at = ? WHERE id = ?', [
-      threeDaysAgo,
-      threeDaysAgo,
-      note.id,
-    ]);
-
-    const results = await aiEngine.refresh();
-    expect(results.length).toBe(4);
-    expect(results.every((r) => r.wording === 'template')).toBe(true);
   });
 
   // Acceptance Test 13: Privacy

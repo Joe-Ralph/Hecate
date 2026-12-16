@@ -133,6 +133,6 @@ export interface ReflectionEngine {
   markNodeDirty(nodeId: string): void;
   markNodeOpened(nodeId: string): void;
   /** Changes engine settings while it runs (e.g. the auto-create switch). */
-  configure?(config: { autoCreateTasks?: boolean; aiEnabled?: boolean }): void;
-  on(event: 'changed' | 'wording-upgraded' | 'run-failed', cb: (p: unknown) => void): () => void;
+  configure?(config: { autoCreateTasks?: boolean }): void;
+  on(event: 'changed' | 'run-failed', cb: (p: unknown) => void): () => void;
 }

@@ -87,11 +87,6 @@ export const ReflectionCard: React.FC<ReflectionCardProps> = ({
               {reflection.savedNodeId ? 'Task added' : 'From your notes'}
             </span>
           )}
-          {reflection.wording === 'llm' && (
-            <span className="text-[9px] font-mono text-[var(--text-muted)] border border-[var(--border-subtle)] px-1 py-0.2 rounded shrink-0">
-              AI
-            </span>
-          )}
         </div>
 
         {/* Source Reference or General Chip + Menu */}

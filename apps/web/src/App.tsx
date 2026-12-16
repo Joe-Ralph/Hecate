@@ -18,14 +18,12 @@ import {
   StatusBar,
   AppLoader,
 } from '@hecate/ui';
-import { ConsentModal } from './components/ConsentModal';
-import { DigestInspectModal } from './components/DigestInspectModal';
 import { NodePickerModal } from './components/NodePickerModal';
 import { TagPickerModal } from './components/TagPickerModal';
 import { SupertagModal } from './components/SupertagModal';
 import { FieldPickerModal } from './components/FieldPickerModal';
 import { OnboardingTour } from './components/OnboardingTour';
-import { MiniTaskRecord, generateKeyBetween, BUILTIN_COMMANDS, CommandRecord, SettingsMap } from '@hecate/core';
+import { generateKeyBetween, BUILTIN_COMMANDS, CommandRecord, SettingsMap } from '@hecate/core';
 
 type NavId = 'home' | 'panels' | 'library' | 'calendar' | 'graph' | 'reflections' | 'trash' | 'settings';
 
@@ -67,7 +65,6 @@ export const App: React.FC = () => {
 
   // Active timer pill state
   const [activeTimerLabel, setActiveTimerLabel] = useState<string | null>(null);
-  const [aiSettings, setAiSettings] = useState<{ aiEnabled: boolean }>({ aiEnabled: true });
 
   // Initialize workspace
   useEffect(() => {
@@ -122,20 +119,19 @@ export const App: React.FC = () => {
     }
   }, [activeNav]);
 
-  // Sync AI settings
+  // Keep a copy of the settings the shell itself needs
   const [appSettings, setAppSettings] = useState<SettingsMap>({});
   useEffect(() => {
     if (store.db) {
       store.db.settings.getSettings().then((s) => {
-        setAiSettings({ aiEnabled: Boolean(s.aiEnabled ?? true) });
         setAppSettings(s);
       });
     }
   }, [store.db, store.version]);
 
-  // Daily mini-task notification at the user-set time (REQ-AI-8)
+  // Daily coach notification at the user-set time
   useEffect(() => {
-    const time = appSettings.aiNotificationTime;
+    const time = appSettings.coachNotificationTime ?? appSettings.aiNotificationTime;
     if (!time) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let cancelled = false;
@@ -166,7 +162,7 @@ export const App: React.FC = () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [appSettings.aiNotificationTime]);
+  }, [appSettings.coachNotificationTime, appSettings.aiNotificationTime]);
   useEffect(() => {
     const theme = appSettings.theme || 'dark';
     const resolved =
@@ -442,10 +438,10 @@ export const App: React.FC = () => {
     {
       id: 'cmd-coach',
       group: 'COMMANDS',
-      title: 'Run AI Mini-Task Coach',
-      subtitle: 'Synthesizes knowledge digest and recommends actions',
+      title: 'Refresh coach',
+      subtitle: 'Re-reads your notes and updates today\'s cards',
       shortcut: '⌘R',
-      onSelect: () => store.runAiCoaching(),
+      onSelect: () => store.refreshReflections(),
     },
     {
       id: 'cmd-library',
@@ -492,17 +488,6 @@ export const App: React.FC = () => {
       onSelect: () => store.setShortcutsModalOpen(true),
     },
   ];
-
-  const handlePromoteTask = (task: MiniTaskRecord) => {
-    // Reorder tasks so this task is at index 0
-    const current = [...store.todayMiniTasks];
-    const idx = current.findIndex((t) => t.id === task.id);
-    if (idx > 0) {
-      const [item] = current.splice(idx, 1);
-      current.unshift(item);
-      useWorkspaceStore.setState({ todayMiniTasks: current });
-    }
-  };
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[var(--bg-app)] text-[var(--text-primary)] select-none font-sans">
@@ -572,38 +557,22 @@ export const App: React.FC = () => {
           saveStatus="saved"
           onRetrySave={() => {}}
           onOpenDataSettings={() => setActiveNav('settings')}
-          onOpenAiSettings={() => setActiveNav('settings')}
+          onOpenCoachSettings={() => setActiveNav('settings')}
           activeTimerLabel={activeTimerLabel}
         />
       </div>
 
-      {/* Column 3: AI Coach Rail (344px / 40px) */}
+      {/* Column 3: Coach Rail (344px / 40px) */}
       <CoachRail
         collapsed={coachRailCollapsed}
         onToggleCollapse={() => setCoachRailCollapsed(!coachRailCollapsed)}
-        aiEnabled={aiSettings.aiEnabled}
-        onEnableAi={() => store.setConsentModalOpen(true)}
-        isAiRunning={store.isAiRunning}
+        isRefreshing={store.isCoachRefreshing}
         onRefreshCoach={() => store.refreshReflections()}
         reflections={store.todayReflections}
         onActReflection={(id, action) => store.actReflection(id, action)}
         onUndoReflection={() => store.undoReflection()}
         onOpenSourceNode={(nodeId, side) => store.openNode(nodeId, side)}
         sourceNodeTitles={store.sourceNodeTitles}
-        tasks={store.todayMiniTasks}
-        onStartTimer={(t) => {
-          setActiveTimerLabel(`${t.duration_min}m remaining`);
-          store.updateMiniTaskStatus(t.id, 'started');
-        }}
-        onDoneTask={(t) => {
-          setActiveTimerLabel(null);
-          store.updateMiniTaskStatus(t.id, 'done');
-        }}
-        onSnoozeTask={(t) => store.updateMiniTaskStatus(t.id, 'snoozed')}
-        onDismissTask={(t) => store.updateMiniTaskStatus(t.id, 'dismissed')}
-        onSaveAsNode={(t) => store.saveMiniTaskAsNode(t)}
-        onPromoteTask={handlePromoteTask}
-        onOpenDigestInspect={() => store.setDigestInspectOpen(true)}
         onOpenReflections={() => setActiveNav('reflections')}
       />
 
@@ -628,16 +597,6 @@ export const App: React.FC = () => {
       <ShortcutsModal
         isOpen={store.shortcutsModalOpen}
         onClose={() => store.setShortcutsModalOpen(false)}
-      />
-
-      <ConsentModal
-        isOpen={store.consentModalOpen}
-        onClose={() => store.setConsentModalOpen(false)}
-      />
-
-      <DigestInspectModal
-        isOpen={store.digestInspectOpen}
-        onClose={() => store.setDigestInspectOpen(false)}
       />
 
       <NodePickerModal

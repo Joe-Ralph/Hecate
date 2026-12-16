@@ -51,6 +51,9 @@ CREATE TABLE IF NOT EXISTS command (
   scope TEXT NULL
 );
 
+-- mini_task and ai_summary belonged to the removed cloud AI coach. They are
+-- no longer read or written. The tables stay so existing databases remain valid.
+-- Keep semicolons out of comments here, the schema text is split into statements on them.
 CREATE TABLE IF NOT EXISTS mini_task (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,

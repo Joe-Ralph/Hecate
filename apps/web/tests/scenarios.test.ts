@@ -5,7 +5,6 @@ import {
   serializeTanaPaste,
   generateNKeysBetween,
 } from '@hecate/core';
-import { CoachEngine, MockProvider, buildKnowledgeDigest } from '@hecate/ai';
 
 describe('Hecate End-to-End Acceptance Scenarios (FRD Section 11)', () => {
   let db: HecateDatabase;
@@ -205,63 +204,10 @@ describe('Hecate End-to-End Acceptance Scenarios (FRD Section 11)', () => {
   });
 
   // Scenario 11 & 12: AI Consent and Privacy
-  it('Scenario 11 & 12: AI Consent and Privacy - Excludes #private and requires opt-in', async () => {
-    // With AI off, coaching throws consent error
-    await db.settings.updateSettings({ aiEnabled: false });
-    const engine = new CoachEngine(db);
-    const provider = new MockProvider();
-    await expect(engine.runCoaching(provider)).rejects.toThrow(/consent/i);
-
-    // Create private note
-    const privateTag = await db.tags.getTagByName('private');
-    const privateNode = await db.nodes.create({ content: 'Confidential personal finances' });
-    await db.tags.applyTag(privateNode.id, privateTag!.id);
-
-    // Create public note
-    await db.nodes.create({ content: 'Reading notes on Cal Newport Deep Work' });
-
-    // Enable AI and inspect digest
-    await db.settings.updateSettings({ aiEnabled: true });
-    const digest = await buildKnowledgeDigest(db, 7);
-    const texts = digest.digest.map((d) => d.text);
-
-    expect(texts).toContain('Reading notes on Cal Newport Deep Work');
-    expect(texts).not.toContain('Confidential personal finances');
-  });
 
   // Scenario 13: Mini-task flow & feedback loop
-  it('Scenario 13: Mini-task flow - Complete, snooze, and save as #task node', async () => {
-    const task = (
-      await db.ai.saveMiniTasks([
-        {
-          title: 'Stretch for 10 minutes',
-          category: 'health',
-          duration_min: 10,
-          rationale: 'Physical rest after writing',
-        },
-      ])
-    )[0];
-
-    // Mark Done
-    await db.ai.updateMiniTaskStatus(task.id, 'done');
-    let reloaded = (await db.ai.getRecentTasks(1))[0];
-    expect(reloaded.done_at).not.toBeNull();
-
-    // Verify categoryStats
-    const stats = await db.ai.getCategoryStats();
-    expect(stats['health']?.done).toBe(1);
-  });
 
   // Scenario 14: AI Failure & Repair Retry
-  it('Scenario 14: AI Failure - Retries once with repair prompt on malformed JSON', async () => {
-    await db.settings.updateSettings({ aiEnabled: true });
-    const engine = new CoachEngine(db);
-    const provider = new MockProvider();
-    provider.shouldFailMalformedCount = 1;
-
-    const result = await engine.runCoaching(provider);
-    expect(result.tasks.length).toBeGreaterThanOrEqual(3);
-  });
 
   // Scenario 16: Performance
   it('Scenario 16: Performance - Fast writes and fractional indexing at scale', async () => {

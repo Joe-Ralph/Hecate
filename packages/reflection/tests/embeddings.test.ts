@@ -315,7 +315,7 @@ describe('engine with an optional embedder', () => {
 
   it('offers a connect reflection through the engine once vectors exist', async () => {
     const ids = await seedParaphrases();
-    const engine = new DefaultReflectionEngine(adapter, undefined, undefined, new SeededRNG(7));
+    const engine = new DefaultReflectionEngine(adapter, undefined, new SeededRNG(7));
     engine.setEmbedder(new FakeEmbedder(128, synonyms));
     expect(await engine.syncEmbeddings()).toMatchObject({ embedded: 3, pending: 0 });
     const pairs = await engine.getSemanticIndex()!.findConnections(now, { threshold: 0.5 });
@@ -338,14 +338,14 @@ describe('engine with an optional embedder', () => {
     const shape = (rs: any[]) => rs.map((r) => ({ kind: r.kind, title: r.title, slot: r.slot, category: r.category }));
 
     await seed(db, adapter);
-    const plain = new DefaultReflectionEngine(adapter, undefined, undefined, new SeededRNG(42));
+    const plain = new DefaultReflectionEngine(adapter, undefined, new SeededRNG(42));
     const expected = shape(await plain.getToday());
 
     const adapter2 = new MemoryStorageAdapter();
     await adapter2.init();
     const db2 = await HecateDatabase.create(adapter2);
     await seed(db2, adapter2);
-    const withBroken = new DefaultReflectionEngine(adapter2, undefined, undefined, new SeededRNG(42));
+    const withBroken = new DefaultReflectionEngine(adapter2, undefined, new SeededRNG(42));
     const broken = new BrokenEmbedder();
     withBroken.setEmbedder(broken);
     expect(await withBroken.syncEmbeddings()).toBeNull();

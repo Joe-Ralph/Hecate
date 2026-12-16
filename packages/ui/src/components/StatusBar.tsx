@@ -5,7 +5,7 @@ export interface StatusBarProps {
   saveStatus?: 'saved' | 'saving' | 'error';
   onRetrySave?: () => void;
   onOpenDataSettings?: () => void;
-  onOpenAiSettings?: () => void;
+  onOpenCoachSettings?: () => void;
   activeTimerLabel?: string | null;
   className?: string;
 }
@@ -14,7 +14,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
   saveStatus = 'saved',
   onRetrySave,
   onOpenDataSettings,
-  onOpenAiSettings,
+  onOpenCoachSettings,
   activeTimerLabel,
   className = '',
 }) => {
@@ -64,12 +64,12 @@ export const StatusBar: React.FC<StatusBarProps> = ({
           </div>
         )}
 
-        {/* Coach / AI mode */}
+        {/* Coach */}
         <button
           type="button"
-          onClick={onOpenAiSettings}
+          onClick={onOpenCoachSettings}
           className="flex items-center space-x-1.5 hover:text-[var(--accent)] cursor-pointer transition-colors"
-          title="Open AI settings"
+          title="Open coach settings"
         >
           <Sparkles className="w-3 h-3 text-[var(--accent)]" strokeWidth={2} />
           <span>Coach ready</span>

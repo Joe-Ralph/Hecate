@@ -1,12 +1,11 @@
 /**
  * Workspace Store (Zustand)
- * Manages panels, outliner actions, undo/redo, and AI coaching.
+ * Manages panels, outliner actions, undo/redo, and the coach.
  */
 
 import { create } from 'zustand';
 import {
   NodeRecord,
-  MiniTaskRecord,
   UndoStack,
   formatDate,
   generateKeyBetween,
@@ -25,8 +24,7 @@ import {
   ulid,
 } from '@hecate/core';
 import { HecateDatabase, MemoryStorageAdapter, StorageAdapter, TauriSqlAdapter } from '@hecate/storage';
-import { DesktopAiProvider, invoke, isDesktop } from '../platform/desktop';
-import { CoachEngine, MockProvider, AnthropicProvider, OpenAiProvider, OllamaProvider } from '@hecate/ai';
+import { invoke, isDesktop } from '../platform/desktop';
 import { DefaultReflectionEngine, ReflectionEngine, Reflection, UserAction } from '@hecate/reflection';
 import { applyLocalModelSetting } from '../ai/localModel';
 
@@ -48,13 +46,9 @@ export interface WorkspaceState {
   activePanelIndex: number;
   todayNodeId: string | null;
   undoStack: UndoStack;
-  todayMiniTasks: MiniTaskRecord[];
-  isAiRunning: boolean;
+  isCoachRefreshing: boolean;
   omnibarOpen: boolean;
   shortcutsModalOpen: boolean;
-  consentModalOpen: boolean;
-  digestInspectOpen: boolean;
-  lastDigestPayload: any | null;
   version: number; // Increment to force re-render across tree
   activeNav: 'home' | 'panels' | 'library' | 'calendar' | 'graph' | 'reflections' | 'trash' | 'settings';
 
@@ -105,8 +99,6 @@ export interface WorkspaceState {
   jumpToToday: () => void;
   setOmnibarOpen: (open: boolean) => void;
   setShortcutsModalOpen: (open: boolean) => void;
-  setConsentModalOpen: (open: boolean) => void;
-  setDigestInspectOpen: (open: boolean) => void;
   actReflection: (id: string, action: UserAction) => Promise<{ undoToken?: string; replacement?: Reflection } | void>;
   undoReflection: () => Promise<void>;
   refreshReflections: () => Promise<void>;
@@ -129,10 +121,7 @@ export interface WorkspaceState {
   applyTag: (nodeId: string, tagDefId: string) => Promise<void>;
   removeTag: (nodeId: string, tagDefId: string) => Promise<void>;
 
-  // AI Actions
-  runAiCoaching: () => Promise<void>;
-  updateMiniTaskStatus: (id: string, status: any) => Promise<void>;
-  saveMiniTaskAsNode: (task: MiniTaskRecord) => Promise<void>;
+  // Coach actions
 
   // Undo / Redo
   undo: () => Promise<void>;
@@ -257,13 +246,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   activePanelIndex: 0,
   todayNodeId: null,
   undoStack: new UndoStack(200),
-  todayMiniTasks: [],
-  isAiRunning: false,
+  isCoachRefreshing: false,
   omnibarOpen: false,
   shortcutsModalOpen: false,
-  consentModalOpen: false,
-  digestInspectOpen: false,
-  lastDigestPayload: null,
   version: 0,
   activeNav: 'home',
   selectedNodeIds: [],
@@ -313,26 +298,25 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         });
       }
 
-      const tasks = await db.ai.getTodayMiniTasks();
-
-      // Initialize Reflection Engine (pure TS + optional AI wording)
-      const settings = await db.settings.getSettings();
-      let aiProvider;
-      if (isDesktop()) {
-        // The key stays in the OS keychain; Rust makes the request.
-        if (settings.aiProvider && settings.aiProvider !== 'mock') {
-          aiProvider = new DesktopAiProvider(settings.aiProvider, () => db.settings.getSettings());
+      // The coach runs entirely on this device: static analysis, plus an
+      // optional on-device model. Settings left over from the removed cloud
+      // AI coach (including any stored API key) are dropped on first start.
+      let settings = await db.settings.getSettings();
+      const legacyAiKeys = Object.keys(settings).filter(
+        (k) => /^ai[A-Z]/.test(k) && k !== 'aiNotificationTime'
+      );
+      if (legacyAiKeys.length > 0 || 'aiNotificationTime' in settings) {
+        const cleaned: Record<string, unknown> = { ...settings };
+        for (const k of legacyAiKeys) delete cleaned[k];
+        if ('aiNotificationTime' in cleaned) {
+          cleaned.coachNotificationTime ??= cleaned.aiNotificationTime;
+          delete cleaned.aiNotificationTime;
         }
-      } else if (settings.aiProvider === 'anthropic' && settings.aiApiKey) {
-        aiProvider = new AnthropicProvider(settings.aiApiKey, settings.aiModel, settings.aiEndpoint);
-      } else if (settings.aiProvider === 'openai-compatible' && settings.aiApiKey) {
-        aiProvider = new OpenAiProvider(settings.aiApiKey, settings.aiEndpoint, settings.aiModel);
-      } else if (settings.aiProvider === 'ollama') {
-        aiProvider = new OllamaProvider(settings.aiEndpoint, settings.aiModel);
+        await db.settings.replaceSettings(cleaned);
+        settings = cleaned;
       }
 
-      const reflectionEngine = new DefaultReflectionEngine(adapter, aiProvider, {
-        aiEnabled: Boolean(settings.aiConsentGiven),
+      const reflectionEngine = new DefaultReflectionEngine(adapter, {
         autoCreateTasks: settings.coachAutoCreateTasks !== false,
       });
 
@@ -356,7 +340,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         isInitialized: true,
         initError: null,
         todayNodeId: todayNode.id,
-        todayMiniTasks: tasks,
         activePanels: [{ id: 'panel-0', nodeId: todayNode.id, view: 'list', zoomPath: [] }],
         activePanelIndex: 0,
       });
@@ -943,8 +926,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   setOmnibarOpen: (open: boolean) => set({ omnibarOpen: open }),
   setShortcutsModalOpen: (open: boolean) => set({ shortcutsModalOpen: open }),
-  setConsentModalOpen: (open: boolean) => set({ consentModalOpen: open }),
-  setDigestInspectOpen: (open: boolean) => set({ digestInspectOpen: open }),
 
   captureToToday: async (content: string) => {
     const { db, todayNodeId, createNode, applyTag } = get();
@@ -1242,20 +1223,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     set({ version: version + 1 });
   },
 
-  runAiCoaching: async () => {
-    const { reflectionEngine } = get();
-    if (!reflectionEngine) return;
-    set({ isAiRunning: true });
-    try {
-      const today = await reflectionEngine.refresh({ reason: 'manual' });
-      const titles = await resolveSourceTitles(get().db, today, get().sourceNodeTitles);
-      set({ todayReflections: today, sourceNodeTitles: titles, isAiRunning: false, version: get().version + 1 });
-    } catch (e) {
-      console.error(e);
-      set({ isAiRunning: false });
-    }
-  },
-
   actReflection: async (id: string, action: UserAction) => {
     const { reflectionEngine } = get();
     if (!reflectionEngine) return;
@@ -1278,42 +1245,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   refreshReflections: async () => {
     const { reflectionEngine } = get();
     if (!reflectionEngine) return;
-    set({ isAiRunning: true });
+    set({ isCoachRefreshing: true });
     try {
       const today = await reflectionEngine.refresh({ reason: 'manual' });
       const titles = await resolveSourceTitles(get().db, today, get().sourceNodeTitles);
-      set({ todayReflections: today, sourceNodeTitles: titles, isAiRunning: false, version: get().version + 1 });
+      set({ todayReflections: today, sourceNodeTitles: titles, isCoachRefreshing: false, version: get().version + 1 });
     } catch (e) {
       console.error(e);
-      set({ isAiRunning: false });
+      set({ isCoachRefreshing: false });
     }
-  },
-
-  updateMiniTaskStatus: async (id: string, status: any) => {
-    const { db } = get();
-    if (!db) return;
-    await db.ai.updateMiniTaskStatus(id, status);
-    const tasks = await db.ai.getTodayMiniTasks();
-    set({ todayMiniTasks: tasks });
-  },
-
-  saveMiniTaskAsNode: async (task: MiniTaskRecord) => {
-    const { db, todayNodeId, version } = get();
-    if (!db || !todayNodeId) return;
-
-    const taskTag = await db.tags.getTagByName('task');
-    const created = await db.nodes.create({
-      parent_id: todayNodeId,
-      content: task.title,
-    });
-
-    if (taskTag) {
-      await db.tags.applyTag(created.id, taskTag.id);
-    }
-
-    await db.ai.updateMiniTaskStatus(task.id, 'saved');
-    const tasks = await db.ai.getTodayMiniTasks();
-    set({ todayMiniTasks: tasks, version: version + 1 });
   },
 
   undo: async () => {

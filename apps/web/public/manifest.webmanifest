@@ -1,7 +1,7 @@
 {
   "name": "Hecate",
   "short_name": "Hecate",
-  "description": "Local-first graph outliner PKM with supertags and an AI mini-task coach",
+  "description": "Local-first graph outliner PKM with supertags and a coach that reads your notes on-device",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#121110",

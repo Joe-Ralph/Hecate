@@ -8,7 +8,6 @@ import { NodeRepository } from './repositories/node-repo';
 import { TagRepository } from './repositories/tag-repo';
 import { RefRepository } from './repositories/ref-repo';
 import { SearchRepository } from './repositories/search-repo';
-import { AiRepository } from './repositories/ai-repo';
 import { SettingsRepository } from './repositories/settings-repo';
 
 export class HecateDatabase {
@@ -18,7 +17,6 @@ export class HecateDatabase {
     public tags: TagRepository,
     public refs: RefRepository,
     public search: SearchRepository,
-    public ai: AiRepository,
     public settings: SettingsRepository
   ) {}
 
@@ -28,9 +26,8 @@ export class HecateDatabase {
     const tags = new TagRepository(adapter, nodes);
     const refs = new RefRepository(adapter);
     const search = new SearchRepository(adapter, tags);
-    const ai = new AiRepository(adapter);
     const settings = new SettingsRepository(adapter);
 
-    return new HecateDatabase(adapter, nodes, tags, refs, search, ai, settings);
+    return new HecateDatabase(adapter, nodes, tags, refs, search, settings);
   }
 }

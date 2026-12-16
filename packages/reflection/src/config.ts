@@ -17,8 +17,6 @@ export interface EngineConfig {
   evergreenCooldownDays: number;
   skipMuteNodeDays: number;
   embeddingSimilarityThreshold: number;
-  llmConcurrency: number;
-  aiEnabled: boolean;
   /** Notes edited within this many days are scanned for things to do. */
   actionItemWindowDays: number;
   /** At most this many action-item candidates are proposed per run. */
@@ -51,8 +49,6 @@ export const DEFAULT_CONFIG: EngineConfig = {
   evergreenCooldownDays: 2,
   skipMuteNodeDays: 30,
   embeddingSimilarityThreshold: 0.82,
-  llmConcurrency: 2,
-  aiEnabled: false,
   actionItemWindowDays: 30,
   actionItemMaxCandidates: 12,
   autoCreateTasks: true,

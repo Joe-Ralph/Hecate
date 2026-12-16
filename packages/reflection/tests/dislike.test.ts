@@ -72,7 +72,7 @@ describe('dislike suppression (engine)', () => {
   });
 
   const makeEngine = (config: Partial<EngineConfig> = {}) =>
-    new DefaultReflectionEngine(adapter, undefined, config, new SeededRNG(42));
+    new DefaultReflectionEngine(adapter, config, new SeededRNG(42));
   const actionItems = (list: Reflection[]) => list.filter((r) => r.kind === 'action_item');
   const weight = async (key: string) =>
     (await adapter.query<any>('SELECT alpha, beta FROM preference_weight WHERE key = ?', [key]))[0];

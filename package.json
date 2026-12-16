@@ -2,7 +2,7 @@
   "name": "hecate-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "Tana-style graph outliner PKM with Supertags and an AI Mini-Task coach in Terminal Brutalism",
+  "description": "Tana-style graph outliner PKM with Supertags and an on-device coach in Terminal Brutalism",
   "scripts": {
     "dev": "pnpm --filter @hecate/web dev",
     "desktop:dev": "pnpm --filter @hecate/desktop tauri:dev",

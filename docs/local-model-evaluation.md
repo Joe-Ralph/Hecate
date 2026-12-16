@@ -158,7 +158,7 @@ Why it is not worth it now:
 - **Size and hardware.** The candidates (Gemma 3 270M, SmolLM2-360M, Qwen2.5-0.5B) are 200 to 500 MB quantized, ten to twenty times this model. On plain CPU through WebAssembly they produce a few words per second on an ordinary laptop; usable speed needs WebGPU, which low-end machines often lack or run badly.
 - **Reliability.** Models this small drift off the instruction, repeat themselves and state things that are not in the notes. In a coach that quotes the user's own notes back, an invented detail is worse than a clumsy label. Every output would need the same checks the engine already applies to cloud wording (`wording/validate.ts`), and a template fallback when the check fails, which is the current behaviour anyway.
 - **Small gain.** The two weakest spots found here are theme names and hint titles. Both have cheaper fixes: name a theme by its most central note (already computed, first in `Theme.nodeIds`), and show a hint as the note's own words under a "Does this need doing?" card.
-- **A better route already exists.** Users who want written summaries can connect Ollama or a cloud provider; the engine already supports that path, with consent.
+- **No fallback to a larger model.** When this was written the engine could also call Ollama or a cloud provider. That path has since been removed, so written (reworded) summaries are simply not offered.
 
 Revisit if browsers ship a small built-in model without the 22 GB disk requirement, or if a model under about 100 MB proves reliable at single-sentence rewriting on CPU.
 

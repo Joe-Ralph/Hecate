@@ -3,7 +3,6 @@ import { MemoryStorageAdapter, HecateDatabase } from '@hecate/storage';
 import { generateActionItemCandidates } from '../src/candidates/actionItems';
 import { DEFAULT_CONFIG } from '../src/config';
 import { generateTemplateWording } from '../src/wording/templates';
-import { generateWording } from '../src/wording/prompts';
 import { actionSignature } from '../src/text/actions';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -146,17 +145,4 @@ describe('action-item wording', () => {
     expect(question.rationale).toContain('asked');
   });
 
-  it('is never sent to an AI provider for rewording', async () => {
-    let calls = 0;
-    const provider = {
-      id: 'mock' as const,
-      async complete() {
-        calls++;
-        return '{}';
-      },
-    };
-    const { wording } = await generateWording(candidate({ title: 'Pay the bill', rule: 'imperative' }), provider as any);
-    expect(wording).toBe('template');
-    expect(calls).toBe(0);
-  });
 });

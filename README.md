@@ -1,6 +1,6 @@
 # Hecate
 
-A local-first, Tana-style **graph outliner PKM** with supertags, live search, and an AI mini-task coach. Web app (PWA) with a Tauri v2 desktop/mobile shell. All data lives in SQLite on your device; AI features are optional and provider-agnostic (Anthropic, OpenAI-compatible, or fully local Ollama).
+A local-first, Tana-style **graph outliner PKM** with supertags, live search, and a coach that reads your notes on your own device. Web app (PWA) with a Tauri v2 desktop/mobile shell. All data lives in SQLite on your device; There is no cloud AI: the coach is static analysis plus an optional small model that runs locally.
 
 ## Quick start
 
@@ -24,7 +24,6 @@ The desktop shell (`apps/desktop/src-tauri`) runs the same UI with native pieces
 
 - **Storage**: a SQLite file in the app data folder, through `rusqlite` on a single connection (`db.rs`). `tauri-plugin-sql` was not used because its connection pool can split a transaction's statements across connections.
 - **Backups**: one automatic copy per day (last 7 kept) in `backups/` beside the database, plus *Back up now…* in Settings.
-- **AI key**: stored in the OS keychain; requests are made from Rust (`ai.rs`) and no command returns the key to the webview.
 - **Quick capture**: `Ctrl/Cmd+Shift+Space` opens a small always-on-top window that appends to today's note.
 - **Tray**: closing the window hides it to the tray; quit from the tray menu.
 - **Deep links**: `hecate://node/<id>` opens that node.
@@ -43,7 +42,7 @@ Not built yet: native menu bar, auto-update, native notifications, mobile target
 - **Commands**: built-ins (Set date to today, Delay one day/week, Status→Done, Duplicate, Move to…, Copy as Tana Paste) plus custom step-list commands with tag scoping — from the palette, the node hover menu, or the Library.
 - **References & backlinks**: `[[` picker, hover preview cards, and an editable "Referenced by" section per panel. Deleting a referenced node asks first and converts incoming refs to plain-text snapshots.
 - **Import/export**: lossless JSON dump (export + import with full id remapping), Markdown outlines, and recursive Tana Paste (paste directly into the outliner).
-- **AI coach**: opt-in consent, digest privacy controls, mini-task generation with timers and feedback loop, reflections/rollups, weekly stats, optional daily notification.
+- **Coach**: reads your notes on this device and offers a few small tasks a day, with timers, a feedback loop that stops showing what you dislike, daily/weekly summaries, weekly stats and an optional daily notification. See "Reflection engine" below.
 - **Theming & PWA**: warm dark / warm light / system theme, accent color, UI font scale, offline app shell via service worker.
 - **Routing**: hash-based routes (`#/today`, `#/panels`, `#/library`, `#/calendar`, `#/graph`, `#/reflections`, `#/trash`, `#/settings`) so browser Back/Forward navigates inside the app.
 - **Graph view**: Nebula-style 2D graph with multi-scale force physics (link attraction, repulsion, collision, community attraction/separation), graph-based community detection (weighted Louvain), logarithmic node sizes, thin low-opacity edges, star dust, zoom-progressive labels, settle-and-pause simulation with reheat on interaction, focus mode (click selects, double-click opens), a saved layout that survives edits and restarts (new nodes start beside their neighbours), drag-to-pin with right-click to unpin, and a one-click sample dataset. Layers: `layout.ts` (data), `communities.ts`, `physics.ts`, `layoutStore.ts` (saved positions), `renderer.ts`, `GraphPage.tsx` (interaction).
@@ -87,16 +86,15 @@ apps/web            React + Vite web app (pages, panels, outliner, store)
 apps/desktop        Tauri v2 shell
 packages/core       Domain logic: types, fractional keys, query compiler, paste, commands, transfer
 packages/storage    SQLite adapters, migrations, repositories (nodes, tags, refs, search, settings, ai)
-packages/ai         Coach providers (Anthropic / OpenAI-compatible / Ollama / mock)
 packages/reflection Local reflection engine (rollups, candidates, scoring)
 packages/ui         Design system: views, palette, coach rail, components
 ```
 
 Detailed requirements: `Hecate — Functional Requirements Document.md`. Design system: `Hecate Design System — README.md`. Reflection engine: `Hecate Reflection Engine — README.md`.
 
-### Reflection engine (works without AI)
+### Reflection engine (no cloud AI)
 
-`packages/reflection` reads the text of your notes locally; no AI provider is needed.
+`packages/reflection` reads the text of your notes locally. The earlier cloud AI coach (Anthropic / OpenAI-compatible / Ollama providers, consent and "what was sent" screens, API keys) has been removed: nothing about your notes is sent anywhere.
 
 - **Tasks from notes.** Notes edited in the last 30 days are scanned with English rules (`src/text/actions.ts`): "need to…", "TODO: …", imperatives, deadlines, open questions, things left hanging. Each hit becomes an `action_item` card. Clear ones are also added as a real `#task` under today's day node, linked back to the note (at most 3 a day; switch off under Settings → AI Coach → *Create tasks from notes*). Notes that are private, done, already tasks, or tagged #idea/#goal/#project are left alone.
 - **Feedback.** Done completes the task. Skipping with "not relevant", "not interested" or no reason is a dislike: it lowers that item's score, mutes it for a while, and at the second dislike mutes it for good. A task found in a note is banned after one dislike, its node goes to Trash, and the same wording in another note is not proposed again. "Not now", "too big" and "already did" are not dislikes. Undo reverts all of it.

@@ -17,7 +17,7 @@ describe('automatic task creation', () => {
   });
 
   const makeEngine = (config: Partial<EngineConfig> = {}) =>
-    new DefaultReflectionEngine(adapter, undefined, config, new SeededRNG(42));
+    new DefaultReflectionEngine(adapter, config, new SeededRNG(42));
   const actionItems = (list: Reflection[]) => list.filter((r) => r.kind === 'action_item');
   const todayChildren = async () => {
     const day = await db.nodes.getOrCreateDayNode(formatDate(new Date()));

@@ -17,7 +17,7 @@ describe('static engine with the optional model', () => {
     const all: Candidate[] = await (engine as any).candidateGen.generateAll(Date.now());
     return all.filter((c) => c.kind === 'action_item');
   };
-  const newEngine = () => new DefaultReflectionEngine(adapter, undefined, { autoCreateTasks: false }, new SeededRNG(7));
+  const newEngine = () => new DefaultReflectionEngine(adapter, { autoCreateTasks: false }, new SeededRNG(7));
 
   beforeEach(async () => {
     adapter = new MemoryStorageAdapter();

@@ -12,7 +12,6 @@ export default defineConfig({
     alias: {
       '@hecate/core': path.resolve(import.meta.dirname, '../../packages/core/src'),
       '@hecate/storage': path.resolve(import.meta.dirname, '../../packages/storage/src'),
-      '@hecate/ai': path.resolve(import.meta.dirname, '../../packages/ai/src'),
       '@hecate/ui': path.resolve(import.meta.dirname, '../../packages/ui/src'),
       // The model library asks for the WebGPU build of the runtime, which drags a
       // 27 MB WebAssembly file into the bundle. The app runs the model on plain

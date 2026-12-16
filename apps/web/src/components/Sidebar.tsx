@@ -47,8 +47,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       .then(setRecentNodes);
   }, [store.db, store.version]);
 
-  const activeTaskCount = store.todayMiniTasks.filter(
-    (t) => t.status === 'suggested' || t.status === 'started'
+  // Cards from the coach that are still waiting for an answer
+  const activeTaskCount = store.todayReflections.filter(
+    (r) => r.status === 'shown' || r.status === 'started'
   ).length;
 
   // 56px Collapsed Strip (Section 3.1 & 3.2)

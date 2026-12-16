@@ -179,32 +179,4 @@ describe('content-based rollups', () => {
     expect(a.source).toBe('extractive');
   });
 
-  it('only uses the AI provider for the weekly rollup when AI is enabled', async () => {
-    await seed(db, ['reading']);
-    let calls = 0;
-    const provider = {
-      id: 'mock' as const,
-      async complete() {
-        calls++;
-        return 'A warm AI summary.';
-      },
-    };
-
-    const staticEngine = new DefaultReflectionEngine(adapter, provider as any, { aiEnabled: false });
-    const [plain] = await staticEngine.getRollups('week');
-    expect(calls).toBe(0);
-    expect(plain.source).toBe('extractive');
-
-    const aiEngine = new DefaultReflectionEngine(adapter, provider as any, { aiEnabled: true });
-    const [reworded] = await aiEngine.getRollups('week');
-    expect(reworded.source).toBe('llm');
-    expect(reworded.text).toBe('A warm AI summary.');
-    await aiEngine.getRollups('week');
-    expect(calls).toBe(1);
-
-    // Turning AI off again gives the static text back
-    const [back] = await staticEngine.getRollups('week');
-    expect(back.text).toBe(plain.text);
-    expect(await rollupRows('week')).toHaveLength(1);
-  });
 });

@@ -7,6 +7,5 @@ export * from './repositories/node-repo';
 export * from './repositories/tag-repo';
 export * from './repositories/ref-repo';
 export * from './repositories/search-repo';
-export * from './repositories/ai-repo';
 export * from './repositories/settings-repo';
 export * from './database';

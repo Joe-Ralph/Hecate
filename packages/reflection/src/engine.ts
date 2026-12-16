@@ -1,6 +1,5 @@
 import { StorageAdapter } from '@hecate/storage';
 import { generateUlid } from '@hecate/core';
-import { AiProvider } from '@hecate/ai';
 import {
   ReflectionEngine,
   Reflection,
@@ -17,7 +16,6 @@ import { CandidateGenerator } from './candidates/generators';
 import { computeCandidateScore, ScoreContext, ScoredCandidate } from './scoring/score';
 import { selectSlotsAndReserve } from './scoring/select';
 import { generateTemplateWording } from './wording/templates';
-import { generateWording } from './wording/prompts';
 import { MuteManager } from './feedback/mutes';
 import { EventLogger } from './feedback/events';
 import { PreferenceLearner } from './feedback/learn';
@@ -66,7 +64,6 @@ export class DefaultReflectionEngine implements ReflectionEngine {
 
   constructor(
     private adapter: StorageAdapter,
-    private provider?: AiProvider,
     config: Partial<EngineConfig> = {},
     private rng: SeededRNG = new SeededRNG()
   ) {
@@ -80,7 +77,7 @@ export class DefaultReflectionEngine implements ReflectionEngine {
     this.tasks = new TaskWriter(adapter);
   }
 
-  on(event: 'changed' | 'wording-upgraded' | 'run-failed', cb: (p: unknown) => void): () => void {
+  on(event: 'changed' | 'run-failed', cb: (p: unknown) => void): () => void {
     if (!this.listeners.has(event)) {
       this.listeners.set(event, new Set());
     }
@@ -329,33 +326,9 @@ export class DefaultReflectionEngine implements ReflectionEngine {
       await this.insertReflection(ref, runId);
     }
 
-    // 8. Background wording upgrade (Section 9.2) if AI is available
-    if (this.provider && this.config.aiEnabled) {
-      this.upgradeWordingInBackground(visibleReflections, selection.slots.map((s) => s.candidate));
-    }
 
     this.emit('changed');
     return visibleReflections;
-  }
-
-  private async upgradeWordingInBackground(reflections: Reflection[], candidates: Candidate[]) {
-    for (let i = 0; i < Math.min(reflections.length, candidates.length); i++) {
-      const ref = reflections[i];
-      const cand = candidates[i];
-      // An action item's title is the user's own words; it is never reworded
-      if (cand.kind === 'evergreen' || cand.kind === 'action_item') continue;
-
-      try {
-        const { result, wording } = await generateWording(cand, this.provider);
-        if (wording === 'llm') {
-          await this.adapter.execute(
-            `UPDATE reflection SET title = ?, rationale = ?, steps = ?, wording = 'llm' WHERE id = ? AND status = 'shown'`,
-            [result.title, result.rationale, JSON.stringify(result.steps), ref.id]
-          );
-          this.emit('wording-upgraded', { id: ref.id });
-        }
-      } catch {}
-    }
   }
 
   private async insertReflection(ref: Reflection, runId: string) {
@@ -825,8 +798,7 @@ export class DefaultReflectionEngine implements ReflectionEngine {
     if (period === 'day') {
       await this.rollupBuilder.buildDailyRollup();
     } else if (period === 'week') {
-      // AI rewording only when the user enabled it; otherwise fully static
-      await this.rollupBuilder.buildWeeklyRollup(this.config.aiEnabled ? this.provider : undefined);
+      await this.rollupBuilder.buildWeeklyRollup();
     }
     return this.rollupBuilder.getRollups(period);
   }

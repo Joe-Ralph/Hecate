@@ -1,6 +1,4 @@
-mod ai;
 mod db;
-mod secrets;
 
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem};
@@ -103,10 +101,6 @@ pub fn run() {
             db::db_execute,
             db::db_query,
             db::db_backup,
-            secrets::store_secret,
-            secrets::has_secret,
-            secrets::delete_secret,
-            ai::ai_complete,
             quick_capture_submit,
             quick_capture_close,
             take_pending_node

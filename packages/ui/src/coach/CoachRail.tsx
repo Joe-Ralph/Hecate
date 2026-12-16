@@ -7,7 +7,6 @@ import {
   RotateCcw,
   Check,
 } from 'lucide-react';
-import { MiniTaskRecord } from '@hecate/core';
 import { Reflection, SkipReason, UserAction } from '@hecate/reflection';
 import { ReflectionCard } from './ReflectionCard';
 import { ExplainModal } from './ExplainModal';
@@ -15,25 +14,15 @@ import { ExplainModal } from './ExplainModal';
 export interface CoachRailProps {
   collapsed: boolean;
   onToggleCollapse: () => void;
-  aiEnabled: boolean;
-  onEnableAi: () => void;
-  isAiRunning: boolean;
+  isRefreshing: boolean;
   onRefreshCoach: () => void;
   summaryText?: string;
   topics?: string[];
-  tasks?: MiniTaskRecord[];
   reflections?: Reflection[];
   onActReflection?: (id: string, action: UserAction) => Promise<{ undoToken?: string; replacement?: Reflection } | void>;
   onUndoReflection?: () => Promise<void>;
   onOpenSourceNode?: (nodeId: string, openInSidePanel?: boolean) => void;
   sourceNodeTitles?: Record<string, string>;
-  onStartTimer?: (task: MiniTaskRecord) => void;
-  onDoneTask?: (task: MiniTaskRecord) => void;
-  onSnoozeTask?: (task: MiniTaskRecord) => void;
-  onDismissTask?: (task: MiniTaskRecord, reason?: string) => void;
-  onSaveAsNode?: (task: MiniTaskRecord) => void;
-  onPromoteTask?: (task: MiniTaskRecord) => void;
-  onOpenDigestInspect: () => void;
   onOpenReflections: () => void;
   onSelectTopic?: (topic: string) => void;
   weeklyStreak?: number;
@@ -44,25 +33,15 @@ export interface CoachRailProps {
 export const CoachRail: React.FC<CoachRailProps> = ({
   collapsed,
   onToggleCollapse,
-  aiEnabled,
-  onEnableAi,
-  isAiRunning,
+  isRefreshing,
   onRefreshCoach,
   summaryText = 'You focused on the core architecture and completed your review note.',
   topics = ['Architecture', 'Outliner', 'Design System'],
-  tasks = [],
   reflections = [],
   onActReflection,
   onUndoReflection,
   onOpenSourceNode,
   sourceNodeTitles = {},
-  onStartTimer,
-  onDoneTask,
-  onSnoozeTask,
-  onDismissTask,
-  onSaveAsNode,
-  onPromoteTask,
-  onOpenDigestInspect,
   onOpenReflections,
   onSelectTopic,
   weeklyStreak = 4,
@@ -124,32 +103,8 @@ export const CoachRail: React.FC<CoachRailProps> = ({
   };
 
   const handleSaveAsNode = async (ref: Reflection) => {
-    // A to-do found in a note is saved by the engine: one task per item, linked to its note
-    if (ref.kind === 'action_item' && onActReflection) {
-      await onActReflection(ref.id, { type: 'save_as_node' });
-      return;
-    }
-    if (onSaveAsNode) {
-      onSaveAsNode({
-        id: ref.id,
-        title: ref.title,
-        rationale: ref.rationale || '',
-        category: (ref.category as any) || 'reflection',
-        duration_min: ref.durationMin,
-        status: 'suggested',
-        source_summary_id: null,
-        due_at: null,
-        done_at: null,
-        snoozed_until: null,
-        feedback: null,
-        created_at: Date.now(),
-      });
-    }
-    if (onActReflection) {
-      await onActReflection(ref.id, {
-        type: 'done',
-      });
-    }
+    // Saved by the engine: one task per card, linked to its note when it has one
+    if (onActReflection) await onActReflection(ref.id, { type: 'save_as_node' });
   };
 
   const handleNeverShowForNote = async (ref: Reflection) => {
@@ -237,27 +192,17 @@ export const CoachRail: React.FC<CoachRailProps> = ({
               <span className="font-mono text-[11px] font-medium tracking-wider text-[var(--accent)] uppercase">
                 Coach
               </span>
-              {!aiEnabled && (
-                <button
-                  type="button"
-                  onClick={onEnableAi}
-                  title="AI is off. Using deterministic templates. Click to enable AI wording."
-                  className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-hover)] text-[var(--text-muted)] border border-[var(--border-strong)] hover:text-[var(--accent)] transition-colors"
-                >
-                  Template
-                </button>
-              )}
             </div>
 
             <div className="flex items-center space-x-1">
               <button
                 type="button"
                 onClick={onRefreshCoach}
-                disabled={isAiRunning}
+                disabled={isRefreshing}
                 aria-label="Refresh coach reflections"
                 title="Refresh coach reflections"
                 className={`p-1.5 rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer transition-colors ${
-                  isAiRunning ? 'animate-spin text-[var(--accent)]' : ''
+                  isRefreshing ? 'animate-spin text-[var(--accent)]' : ''
                 }`}
               >
                 <RefreshCw className="w-3.5 h-3.5" strokeWidth={2} />
@@ -362,21 +307,6 @@ export const CoachRail: React.FC<CoachRailProps> = ({
             </section>
           )}
 
-          {/* Fallback for legacy tasks if no reflections yet */}
-          {visibleReflections.length === 0 && tasks.length > 0 && (
-            <section className="space-y-2">
-              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent)]">
-                Mini Tasks
-              </div>
-              <div className="space-y-2">
-                {tasks.slice(0, 4).map((t) => (
-                  <div key={t.id} className="p-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[8px]">
-                    <div className="text-[13px] font-medium text-[var(--text-primary)]">{t.title}</div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
 
           {/* Weekly Strip */}
           <section className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
@@ -411,14 +341,8 @@ export const CoachRail: React.FC<CoachRailProps> = ({
 
         {/* Footer */}
         <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between font-mono text-[11px] text-[var(--text-faint)]">
-          <button
-            type="button"
-            onClick={onOpenDigestInspect}
-            className="hover:text-[var(--text-primary)] underline decoration-[var(--border-strong)] underline-offset-4 cursor-pointer transition-colors"
-          >
-            What was sent to the AI?
-          </button>
-          <span>{aiEnabled ? 'Ollama / Cloud' : 'Offline / Pure TS'}</span>
+          <span>Runs on this device</span>
+          <span>No cloud AI</span>
         </div>
       </aside>
 

@@ -4,7 +4,5 @@ export * from './engine';
 export * from './evergreen/library';
 export * from './scoring/bandit';
 export * from './wording/templates';
-export * from './wording/prompts';
-export * from './wording/validate';
 export * from './text/actions';
 export * from './embeddings';
