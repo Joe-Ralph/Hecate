@@ -93,4 +93,13 @@ packages/ui         Design system: views, palette, coach rail, components
 ```
 
 Detailed requirements: `Hecate — Functional Requirements Document.md`. Design system: `Hecate Design System — README.md`. Reflection engine: `Hecate Reflection Engine — README.md`.
+
+### Reflection engine (works without AI)
+
+`packages/reflection` reads the text of your notes locally; no AI provider is needed.
+
+- **Tasks from notes.** Notes edited in the last 30 days are scanned with English rules (`src/text/actions.ts`): "need to…", "TODO: …", imperatives, deadlines, open questions, things left hanging. Each hit becomes an `action_item` card. Clear ones are also added as a real `#task` under today's day node, linked back to the note (at most 3 a day; switch off under Settings → AI Coach → *Create tasks from notes*). Notes that are private, done, already tasks, or tagged #idea/#goal/#project are left alone.
+- **Feedback.** Done completes the task. Skipping with "not relevant", "not interested" or no reason is a dislike: it lowers that item's score, mutes it for a while, and at the second dislike mutes it for good. A task found in a note is banned after one dislike, its node goes to Trash, and the same wording in another note is not proposed again. "Not now", "too big" and "already did" are not dislikes. Undo reverts all of it.
+- **Summaries.** Daily and weekly rollups say what the notes were about: key phrases (TF-IDF) as themes, the most central notes (TextRank) as quoted highlights, plus notes touched, tasks completed and to-dos spotted. One row per day and per Monday-start week. With AI consent given, only the weekly text may be reworded by the provider.
+- **Tuning.** Defaults live in `src/config.ts` (`actionItemWindowDays`, `autoCreateTasksPerDay`, `autoCreateMinConfidence`, `dislikeBanThreshold`). `tests/fixtures/evalNotes.ts` is a labelled set shared with other approaches; `pnpm --filter @hecate/reflection test` prints precision and recall on it.
 # Hecate
