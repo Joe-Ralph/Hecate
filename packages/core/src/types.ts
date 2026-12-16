@@ -167,5 +167,9 @@ export interface SettingsMap {
   aiMaxTasks?: number;
   aiExcludedTags?: string[];
   aiNotificationTime?: string | null;
+  /** Run a small language-understanding model on this device for the coach. Off by default. */
+  coachLocalModel?: boolean;
+  /** Folder or URL holding the model files (`<url>/Xenova/all-MiniLM-L6-v2/...`). Empty = default source. */
+  coachLocalModelUrl?: string;
   [key: string]: any;
 }

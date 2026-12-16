@@ -3,10 +3,14 @@ import { Settings, Shield, Download, Upload, Cpu, Check } from 'lucide-react';
 import { SettingsMap, parseTanaPaste } from '@hecate/core';
 import { useWorkspaceStore } from '../store/workspaceStore';
 import { aiKey, backupDatabase, isDesktop } from '../platform/desktop';
+import { applyLocalModelSetting, getLocalModelStatus, onLocalModelStatus } from '../ai/localModel';
+import { LOCAL_MODEL_DOWNLOAD_MB } from '../ai/localEmbedder';
 
 export const SettingsPage: React.FC = () => {
   const store = useWorkspaceStore();
   const [settings, setSettings] = useState<SettingsMap>({});
+  const [localModel, setLocalModel] = useState(getLocalModelStatus);
+  useEffect(() => onLocalModelStatus(setLocalModel), []);
   const [tanaCopied, setTanaCopied] = useState(false);
   const [importStatus, setImportStatus] = useState<{ ok: boolean; message: string } | null>(null);
   const jsonInputRef = useRef<HTMLInputElement>(null);
@@ -61,6 +65,7 @@ export const SettingsPage: React.FC = () => {
     if (!store.db) return;
     const updated = await store.db.settings.updateSettings({ [key]: value });
     setSettings(updated);
+    return updated;
   };
 
   const downloadText = (text: string, filename: string, type: string) => {
@@ -239,6 +244,48 @@ export const SettingsPage: React.FC = () => {
                   <option value="ollama">Ollama (local, on-device)</option>
                 </select>
               </div>
+              <div className="flex items-center justify-between py-2 border-b border-[var(--border-subtle)]">
+                <div className="pr-4">
+                  <div className="text-[14px] font-medium text-[var(--text-primary)]">
+                    On-device understanding (optional)
+                  </div>
+                  <div className="text-[12px] text-[var(--text-muted)]">
+                    Runs a small language model on this device so the coach can group notes by meaning and find
+                    related notes that use different words.{' '}
+                    {isDesktop()
+                      ? 'Uses the model files shipped with the app.'
+                      : `Downloads about ${LOCAL_MODEL_DOWNLOAD_MB} MB once.`}{' '}
+                    Your notes stay on this device and are never sent anywhere.
+                  </div>
+                  {settings.coachLocalModel && (
+                    <div className="text-[12px] text-[var(--text-secondary)] mt-1" role="status">
+                      {localModel.state === 'loading' && 'Getting the model ready…'}
+                      {localModel.state === 'ready' &&
+                        (localModel.pending > 0
+                          ? `Working: ${localModel.pending} notes still to read`
+                          : 'Ready: all notes read')}
+                      {localModel.state === 'failed' &&
+                        'The model could not be loaded. The coach is working as it does without it.'}
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(settings.coachLocalModel)}
+                  aria-label="On-device understanding"
+                  onClick={async () => {
+                    const updated = await updateSetting('coachLocalModel', !settings.coachLocalModel);
+                    if (updated) applyLocalModelSetting(store.reflectionEngine, updated);
+                  }}
+                  className={`w-11 h-6 shrink-0 rounded-full transition-colors duration-150 p-1 flex items-center cursor-pointer ${
+                    settings.coachLocalModel ? 'bg-[var(--accent)] justify-end' : 'bg-[var(--border-subtle)] justify-start'
+                  }`}
+                >
+                  <div className={`w-4 h-4 rounded-full ${settings.coachLocalModel ? 'bg-[var(--bg-app)]' : 'bg-[var(--text-muted)]'}`} />
+                </button>
+              </div>
+
               <div className="flex items-center justify-between py-2">
                 <div>
                   <div className="text-[14px] font-medium text-[var(--text-primary)]">

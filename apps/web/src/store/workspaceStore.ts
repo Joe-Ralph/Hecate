@@ -28,6 +28,7 @@ import { HecateDatabase, MemoryStorageAdapter, StorageAdapter, TauriSqlAdapter }
 import { DesktopAiProvider, invoke, isDesktop } from '../platform/desktop';
 import { CoachEngine, MockProvider, AnthropicProvider, OpenAiProvider, OllamaProvider } from '@hecate/ai';
 import { DefaultReflectionEngine, ReflectionEngine, Reflection, UserAction } from '@hecate/reflection';
+import { applyLocalModelSetting } from '../ai/localModel';
 
 export interface PanelState {
   id: string;
@@ -333,6 +334,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const reflectionEngine = new DefaultReflectionEngine(adapter, aiProvider, {
         aiEnabled: Boolean(settings.aiConsentGiven),
       });
+
+      // Optional on-device model: attaches only when switched on, loads in a worker
+      applyLocalModelSetting(reflectionEngine, settings);
 
       const todayReflections = await reflectionEngine.getToday();
       const sourceNodeTitles = await resolveSourceTitles(db, todayReflections, {});
