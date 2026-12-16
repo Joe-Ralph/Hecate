@@ -76,6 +76,21 @@ describe('action detection', () => {
     expect(detectAction('Ran 5k in 29 minutes')).toBeNull();
   });
 
+  it('treats a short, title-like opener as a suggestion only', () => {
+    // Could be titles: detected, but under the 0.5 bar for creating a task automatically
+    expect(detectAction('Design book 42')?.confidence).toBeLessThan(0.5);
+    expect(detectAction('Order history')?.confidence).toBeLessThan(0.5);
+    // Already rejected outright by the noun-follower rule
+    expect(detectAction('Call log')).toBeNull();
+    expect(detectAction('Review meeting')?.confidence).toBeLessThan(0.5);
+    // Clearly instructions: a determiner, enough words, or a deadline settles it
+    expect(detectAction('Design the landing page')?.confidence).toBeGreaterThanOrEqual(0.5);
+    expect(detectAction('Call Maya tomorrow')?.confidence).toBeGreaterThanOrEqual(0.5);
+    expect(detectAction('Review the open pull requests before standup')?.confidence).toBeGreaterThanOrEqual(0.5);
+    // Verbs that are rarely nouns are unaffected
+    expect(detectAction('Pay rent')?.confidence).toBeGreaterThanOrEqual(0.5);
+  });
+
   it('notices deadlines', () => {
     expect(detectAction('Remember to buy travel insurance by Friday')?.hasDeadline).toBe(true);
     expect(detectAction('Pay the electricity bill')?.hasDeadline).toBe(false);

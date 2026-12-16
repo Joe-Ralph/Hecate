@@ -105,6 +105,8 @@ function tidyTitle(raw: string): string {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
+const DETERMINER = new Set('the a an my our your his her their this that these those some all every each any'.split(' '));
+
 /** The task a note asks for, or null when the note is not asking for anything. */
 export function detectAction(content: string): ActionItem | null {
   const hasDate = /\[\[date:/.test(content);
@@ -171,7 +173,13 @@ export function detectAction(content: string): ActionItem | null {
     if (NOUN_LIKE.has(verb) && NOUN_FOLLOWERS.has(second.replace(/[^a-z]/g, ''))) return null;
     const report = text.match(COMPLETION_REPORT);
     if (report && report.index !== undefined && !SUBORDINATOR.test(text.slice(0, report.index))) return null;
-    return finish(text, 'imperative', 0.65);
+    // A short note opening with a word that is as often a noun ("Design book 42",
+    // "Call log") may be a title, not an instruction. Without a determiner or a
+    // deadline to settle it, keep it as a low-confidence suggestion: it is shown
+    // as a card but stays below the bar for creating a task automatically.
+    const wordCount = text.trim().split(/\s+/).length;
+    const ambiguous = NOUN_LIKE.has(verb) && wordCount <= 3 && !DETERMINER.has(second.replace(/[^a-z]/g, '')) && !hasDeadline;
+    return finish(text, 'imperative', ambiguous ? 0.4 : 0.65);
   }
 
   if (UNRESOLVED.some((pattern) => pattern.test(text))) {
