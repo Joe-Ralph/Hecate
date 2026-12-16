@@ -18,7 +18,11 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      external: ['@tauri-apps/plugin-sql'],
+      input: {
+        main: path.resolve(import.meta.dirname, 'index.html'),
+        // Desktop-only quick-capture window
+        quickCapture: path.resolve(import.meta.dirname, 'quick-capture.html'),
+      },
     },
   },
   server: {

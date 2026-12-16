@@ -15,6 +15,7 @@
     "@hecate/reflection": "workspace:*",
     "@hecate/storage": "workspace:*",
     "@hecate/ui": "workspace:*",
+    "@tauri-apps/api": "^2.13.0",
     "@tiptap/extension-placeholder": "^3.32.2",
     "@tiptap/react": "^3.32.2",
     "@tiptap/starter-kit": "^3.32.2",

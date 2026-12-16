@@ -7,3 +7,4 @@ dist
 !.env.example
 coverage
 target
+apps/desktop/src-tauri/gen/schemas

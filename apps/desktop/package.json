@@ -3,8 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "cargo --version >/dev/null 2>&1 && tauri dev || echo 'Cargo not installed'",
-    "build": "cargo --version >/dev/null 2>&1 && tauri build || echo 'Tauri native build skipped (Cargo not installed on host)'"
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
   },
   "dependencies": {
     "@hecate/web": "workspace:*"

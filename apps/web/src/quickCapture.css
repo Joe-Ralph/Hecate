@@ -1,0 +1,50 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #161513;
+  color: #e8e4dc;
+  font-family: Inter, system-ui, sans-serif;
+  overflow: hidden;
+}
+
+form {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 14px 16px;
+  border: 1px solid #4a3f6e;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+label,
+p {
+  margin: 0;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8f8a80;
+}
+
+label {
+  color: #c4b2ff;
+}
+
+input {
+  height: 36px;
+  padding: 0 10px;
+  background: #1c1a18;
+  border: 1px solid #2a2723;
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+input:focus {
+  border-color: #c4b2ff;
+}

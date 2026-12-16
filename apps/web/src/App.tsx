@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useWorkspaceStore } from './store/workspaceStore';
+import { connectDesktop, isDesktop } from './platform/desktop';
 import { Sidebar } from './components/Sidebar';
 import { Panel } from './components/Panel';
 import { HomePage } from './pages/HomePage';
@@ -72,6 +73,27 @@ export const App: React.FC = () => {
   useEffect(() => {
     store.init();
   }, []);
+
+  // Desktop shell: quick-capture text and hecate://node/<id> links
+  useEffect(() => {
+    if (!store.isInitialized || !isDesktop()) return;
+    let disposed = false;
+    let disconnect: (() => void) | undefined;
+    connectDesktop({
+      onQuickCapture: (text) => useWorkspaceStore.getState().captureToToday(text),
+      onOpenNode: async (nodeId) => {
+        const ws = useWorkspaceStore.getState();
+        if (await ws.db?.nodes.getById(nodeId)) ws.openNode(nodeId);
+      },
+    }).then((fn) => {
+      if (disposed) fn();
+      else disconnect = fn;
+    });
+    return () => {
+      disposed = true;
+      disconnect?.();
+    };
+  }, [store.isInitialized]);
 
   // URL -> nav: honor the hash on load, and follow browser Back/Forward
   useEffect(() => {

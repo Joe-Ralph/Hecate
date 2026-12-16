@@ -3,14 +3,5 @@
   "identifier": "default-capability",
   "description": "Least-privilege permissions for Hecate desktop client",
   "windows": ["main", "quick-capture"],
-  "permissions": [
-    "core:default",
-    "sql:default",
-    "dialog:default",
-    "notification:default",
-    "global-shortcut:default",
-    "clipboard-manager:default",
-    "deep-link:default",
-    "store:default"
-  ]
+  "permissions": ["core:default"]
 }

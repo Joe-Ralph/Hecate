@@ -1,43 +1,29 @@
 /**
  * Tauri SQLite Storage Adapter
- * Talks to tauri-plugin-sql via invoke or dynamic import when running inside Tauri.
+ * Sends SQL to the desktop shell's `db_execute` / `db_query` Rust commands,
+ * which run it on a single native SQLite connection (so a transaction's
+ * BEGIN, statements and COMMIT all reach the same connection).
  */
 
 import { StorageAdapter } from './storage-adapter';
 
+/** Shape of `invoke` from `@tauri-apps/api/core`, injected to keep this package platform-free. */
+export type TauriInvoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
+
+/** JSON has no `undefined`; SQLite binds it as NULL like the wasm adapter does. */
+function toParams(params: any[]): unknown[] {
+  return params.map((p) => (p === undefined ? null : p));
+}
+
 export class TauriSqlAdapter implements StorageAdapter {
-  private db: any = null;
-  private path: string;
-
-  constructor(path: string = 'sqlite:hecate.db') {
-    this.path = path;
-  }
-
-  async init(): Promise<void> {
-    if (typeof window !== 'undefined' && (window as any).__TAURI_INTERNALS__) {
-      // Dynamic import of @tauri-apps/plugin-sql in Tauri environment only
-      try {
-        const pluginName = '@tauri-apps/plugin-sql';
-        const Database = (await import(/* @vite-ignore */ pluginName)).default;
-        this.db = await Database.load(this.path);
-      } catch (err) {
-        console.warn('Tauri SQL plugin load failed, running in fallback mode', err);
-      }
-    }
-  }
+  constructor(private invoke: TauriInvoke) {}
 
   async execute(sql: string, params: any[] = []): Promise<void> {
-    if (!this.db) {
-      throw new Error('Tauri SQL database not initialized');
-    }
-    await this.db.execute(sql, params);
+    await this.invoke<void>('db_execute', { sql, params: toParams(params) });
   }
 
   async query<T = any>(sql: string, params: any[] = []): Promise<T[]> {
-    if (!this.db) {
-      throw new Error('Tauri SQL database not initialized');
-    }
-    return (await this.db.select(sql, params)) as T[];
+    return this.invoke<T[]>('db_query', { sql, params: toParams(params) });
   }
 
   async transaction<T>(fn: () => Promise<T>): Promise<T> {
@@ -53,9 +39,6 @@ export class TauriSqlAdapter implements StorageAdapter {
   }
 
   async close(): Promise<void> {
-    if (this.db) {
-      await this.db.close();
-      this.db = null;
-    }
+    // The connection is owned by the desktop shell and lives for the app's lifetime.
   }
 }

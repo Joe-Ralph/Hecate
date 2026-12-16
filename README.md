@@ -11,6 +11,26 @@ pnpm -r build   # production build
 pnpm -r test    # vitest suites (storage, query, commands, import/export, …)
 ```
 
+### Desktop app (Tauri)
+
+Needs Rust (stable) and, on Windows, the MSVC C++ build tools.
+
+```sh
+pnpm desktop:dev     # desktop window with hot reload
+pnpm desktop:build   # release build + installers
+```
+
+The desktop shell (`apps/desktop/src-tauri`) runs the same UI with native pieces in Rust:
+
+- **Storage**: a SQLite file in the app data folder, through `rusqlite` on a single connection (`db.rs`). `tauri-plugin-sql` was not used because its connection pool can split a transaction's statements across connections.
+- **Backups**: one automatic copy per day (last 7 kept) in `backups/` beside the database, plus *Back up now…* in Settings.
+- **AI key**: stored in the OS keychain; requests are made from Rust (`ai.rs`) and no command returns the key to the webview.
+- **Quick capture**: `Ctrl/Cmd+Shift+Space` opens a small always-on-top window that appends to today's note.
+- **Tray**: closing the window hides it to the tray; quit from the tray menu.
+- **Deep links**: `hecate://node/<id>` opens that node.
+
+Not built yet: native menu bar, auto-update, native notifications, mobile targets.
+
 ## What's in the box
 
 - **Outliner**: infinite nesting, keyboard-first editing, collapse, zoom with breadcrumbs (`Alt+←` to zoom out), drag-and-drop moves (also across panels), multi-select (`Shift+click` / `Shift+↑/↓`) with bulk actions.
@@ -26,7 +46,7 @@ pnpm -r test    # vitest suites (storage, query, commands, import/export, …)
 - **AI coach**: opt-in consent, digest privacy controls, mini-task generation with timers and feedback loop, reflections/rollups, weekly stats, optional daily notification.
 - **Theming & PWA**: warm dark / warm light / system theme, accent color, UI font scale, offline app shell via service worker.
 - **Routing**: hash-based routes (`#/today`, `#/panels`, `#/library`, `#/calendar`, `#/graph`, `#/reflections`, `#/trash`, `#/settings`) so browser Back/Forward navigates inside the app.
-- **Graph view**: Nebula-style 2D graph with multi-scale force physics (link attraction, repulsion, collision, community attraction/separation), graph-based community detection (label propagation), logarithmic node sizes, thin low-opacity edges, star dust, zoom-progressive labels, settle-and-pause simulation with reheat on interaction, node dragging, focus mode, and a one-click sample dataset. Layers: `layout.ts` (data), `communities.ts`, `physics.ts`, `renderer.ts`, `GraphPage.tsx` (interaction).
+- **Graph view**: Nebula-style 2D graph with multi-scale force physics (link attraction, repulsion, collision, community attraction/separation), graph-based community detection (weighted Louvain), logarithmic node sizes, thin low-opacity edges, star dust, zoom-progressive labels, settle-and-pause simulation with reheat on interaction, focus mode (click selects, double-click opens), a saved layout that survives edits and restarts (new nodes start beside their neighbours), drag-to-pin with right-click to unpin, and a one-click sample dataset. Layers: `layout.ts` (data), `communities.ts`, `physics.ts`, `layoutStore.ts` (saved positions), `renderer.ts`, `GraphPage.tsx` (interaction).
 
 ## Storage engine: `@sqlite.org/sqlite-wasm`
 

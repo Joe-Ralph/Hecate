@@ -24,7 +24,8 @@ import {
   exportableToMarkdown,
   ulid,
 } from '@hecate/core';
-import { HecateDatabase, MemoryStorageAdapter } from '@hecate/storage';
+import { HecateDatabase, MemoryStorageAdapter, StorageAdapter, TauriSqlAdapter } from '@hecate/storage';
+import { DesktopAiProvider, invoke, isDesktop } from '../platform/desktop';
 import { CoachEngine, MockProvider, AnthropicProvider, OpenAiProvider, OllamaProvider } from '@hecate/ai';
 import { DefaultReflectionEngine, ReflectionEngine, Reflection, UserAction } from '@hecate/reflection';
 
@@ -111,6 +112,8 @@ export interface WorkspaceState {
 
   // Node Mutations
   createNode: (options: { parent_id?: string | null; content?: string }) => Promise<NodeRecord>;
+  /** Adds a node to today's daily note, turning `#tag` tokens into applied tags. */
+  captureToToday: (content: string) => Promise<void>;
   toggleDone: (nodeId: string) => Promise<void>;
   toggleCollapse: (nodeId: string) => Promise<void>;
   updateNodeContent: (nodeId: string, content: string) => Promise<void>;
@@ -274,8 +277,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     if (get().db) return;
 
     try {
-      const adapter = new MemoryStorageAdapter();
-      await adapter.init();
+      // Desktop shell: native SQLite file via Rust. Web: sqlite-wasm + IndexedDB.
+      let adapter: StorageAdapter;
+      if (isDesktop()) {
+        adapter = new TauriSqlAdapter(invoke);
+      } else {
+        const memory = new MemoryStorageAdapter();
+        await memory.init();
+        adapter = memory;
+      }
       const db = await HecateDatabase.create(adapter);
 
       // Get or create today's node
@@ -307,7 +317,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       // Initialize Reflection Engine (pure TS + optional AI wording)
       const settings = await db.settings.getSettings();
       let aiProvider;
-      if (settings.aiProvider === 'anthropic' && settings.aiApiKey) {
+      if (isDesktop()) {
+        // The key stays in the OS keychain; Rust makes the request.
+        if (settings.aiProvider && settings.aiProvider !== 'mock') {
+          aiProvider = new DesktopAiProvider(settings.aiProvider, () => db.settings.getSettings());
+        }
+      } else if (settings.aiProvider === 'anthropic' && settings.aiApiKey) {
         aiProvider = new AnthropicProvider(settings.aiApiKey, settings.aiModel, settings.aiEndpoint);
       } else if (settings.aiProvider === 'openai-compatible' && settings.aiApiKey) {
         aiProvider = new OpenAiProvider(settings.aiApiKey, settings.aiEndpoint, settings.aiModel);
@@ -925,6 +940,29 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   setShortcutsModalOpen: (open: boolean) => set({ shortcutsModalOpen: open }),
   setConsentModalOpen: (open: boolean) => set({ consentModalOpen: open }),
   setDigestInspectOpen: (open: boolean) => set({ digestInspectOpen: open }),
+
+  captureToToday: async (content: string) => {
+    const { db, todayNodeId, createNode, applyTag } = get();
+    if (!db || !todayNodeId) return;
+
+    const tagNames = (content.match(/#([a-zA-Z0-9_\-]+)/g) || []).map((m) => m.slice(1));
+    let cleanContent = content;
+    for (const name of tagNames) {
+      cleanContent = cleanContent.replace(`#${name}`, '').trim();
+    }
+
+    const created = await createNode({ parent_id: todayNodeId, content: cleanContent || content });
+
+    for (const name of tagNames) {
+      const tagDef =
+        (await db.tags.getTagByName(name)) ||
+        (await db.tags.createTag(name, {
+          color: 'var(--accent)',
+          showCheckbox: name.toLowerCase() === 'task',
+        }));
+      if (tagDef) await applyTag(created.id, tagDef.id);
+    }
+  },
 
   createNode: async ({ parent_id = null, content = '' }: { parent_id?: string | null; content?: string }) => {
     const { db, version } = get();

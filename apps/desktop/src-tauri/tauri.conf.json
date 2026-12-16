@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "identifier": "com.hecate.pkm",
   "build": {
-    "frontendDist": "../../../apps/web/dist",
+    "frontendDist": "../../web/dist",
     "devUrl": "http://localhost:5173",
     "beforeDevCommand": "pnpm --filter @hecate/web dev",
     "beforeBuildCommand": "pnpm --filter @hecate/web build"
@@ -12,6 +12,7 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "Hecate",
         "width": 1280,
         "height": 840,
@@ -25,26 +26,33 @@
       {
         "label": "quick-capture",
         "title": "Hecate Quick Capture",
-        "width": 480,
-        "height": 180,
+        "url": "quick-capture.html",
+        "width": 520,
+        "height": 120,
         "resizable": false,
         "alwaysOnTop": true,
         "visible": false,
-        "decorations": false
+        "decorations": false,
+        "skipTaskbar": true,
+        "center": true
       }
     ],
     "security": {
-      "csp": "default-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: data: https:;"
-    },
-    "trayIcon": {
-      "iconPath": "icons/icon.png",
-      "tooltip": "Hecate PKM"
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost"
     }
   },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  },
   "plugins": {
-    "sql": {
-      "preload": ["sqlite:hecate.db"]
-    },
     "deep-link": {
       "desktop": {
         "schemes": ["hecate"]

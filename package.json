@@ -5,6 +5,8 @@
   "description": "Tana-style graph outliner PKM with Supertags and an AI Mini-Task coach in Terminal Brutalism",
   "scripts": {
     "dev": "pnpm --filter @hecate/web dev",
+    "desktop:dev": "pnpm --filter @hecate/desktop tauri:dev",
+    "desktop:build": "pnpm --filter @hecate/desktop tauri:build",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "lint": "pnpm -r lint"

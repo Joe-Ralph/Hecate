@@ -69,38 +69,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     };
   }, [store.todayNodeId, store.version, store.db]);
 
-  const handleCapture = async (content: string) => {
-    if (!store.db || !store.todayNodeId) return;
-
-    // Detect any #tag tokens in the captured text
-    const tagMatches = content.match(/#([a-zA-Z0-9_\-]+)/g);
-    let cleanContent = content;
-    const tagNames: string[] = [];
-    if (tagMatches) {
-      for (const m of tagMatches) {
-        tagNames.push(m.slice(1));
-        cleanContent = cleanContent.replace(m, '').trim();
-      }
-    }
-
-    const created = await store.createNode({
-      parent_id: store.todayNodeId,
-      content: cleanContent || content,
-    });
-
-    for (const tName of tagNames) {
-      let tagDef = await store.db.tags.getTagByName(tName);
-      if (!tagDef) {
-        tagDef = await store.db.tags.createTag(tName, {
-          color: 'var(--accent)',
-          showCheckbox: tName.toLowerCase() === 'task',
-        });
-      }
-      if (tagDef) {
-        await store.applyTag(created.id, tagDef.id);
-      }
-    }
-  };
+  const handleCapture = (content: string) => store.captureToToday(content);
 
   // Format date header
   const today = new Date();

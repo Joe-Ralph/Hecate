@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Settings, Shield, Download, Upload, Cpu, Check } from 'lucide-react';
 import { SettingsMap, parseTanaPaste } from '@hecate/core';
 import { useWorkspaceStore } from '../store/workspaceStore';
+import { aiKey, backupDatabase, isDesktop } from '../platform/desktop';
 
 export const SettingsPage: React.FC = () => {
   const store = useWorkspaceStore();
@@ -10,6 +11,46 @@ export const SettingsPage: React.FC = () => {
   const [importStatus, setImportStatus] = useState<{ ok: boolean; message: string } | null>(null);
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const outlineInputRef = useRef<HTMLInputElement>(null);
+
+  // Desktop only: AI key in the OS keychain, database backup
+  const desktop = isDesktop();
+  const [keyStored, setKeyStored] = useState(false);
+  const [keyInput, setKeyInput] = useState('');
+  const [desktopStatus, setDesktopStatus] = useState<{ ok: boolean; message: string } | null>(null);
+
+  useEffect(() => {
+    if (desktop) aiKey.exists().then(setKeyStored).catch(() => setKeyStored(false));
+  }, [desktop]);
+
+  const runDesktopAction = async (action: () => Promise<string | null>) => {
+    try {
+      const message = await action();
+      if (message) setDesktopStatus({ ok: true, message });
+    } catch (err: any) {
+      setDesktopStatus({ ok: false, message: err?.message || String(err) });
+    }
+  };
+
+  const handleSaveKey = () =>
+    runDesktopAction(async () => {
+      await aiKey.save(keyInput.trim());
+      setKeyInput('');
+      setKeyStored(true);
+      return 'API key saved to the system keychain.';
+    });
+
+  const handleRemoveKey = () =>
+    runDesktopAction(async () => {
+      await aiKey.remove();
+      setKeyStored(false);
+      return 'API key removed from the system keychain.';
+    });
+
+  const handleBackup = () =>
+    runDesktopAction(async () => {
+      const path = await backupDatabase();
+      return path ? `Backup written to ${path}` : null;
+    });
 
   useEffect(() => {
     if (!store.db) return;
@@ -216,6 +257,84 @@ export const SettingsPage: React.FC = () => {
               </div>
             </div>
           </section>
+
+          {desktop && (
+            <section className="p-5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[10px]">
+              <h3 className="text-[13px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-4">
+                Desktop
+              </h3>
+
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-4 py-2 border-b border-[var(--border-subtle)]">
+                  <div>
+                    <div className="text-[14px] font-medium text-[var(--text-primary)]">AI API key</div>
+                    <div className="text-[12px] text-[var(--text-muted)]">
+                      {keyStored
+                        ? 'A key is stored in the system keychain. It is never shown again.'
+                        : 'Stored in the system keychain, not in the database.'}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="password"
+                      aria-label="AI API key"
+                      value={keyInput}
+                      onChange={(e) => setKeyInput(e.target.value)}
+                      placeholder={keyStored ? 'Replace key…' : 'Paste key…'}
+                      autoComplete="off"
+                      className="h-8 w-52 px-2 bg-[var(--bg-raised)] border border-[var(--border-strong)] rounded-[8px] text-[var(--text-primary)] text-[13px] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSaveKey}
+                      disabled={!keyInput.trim()}
+                      className="h-8 px-3 bg-[var(--bg-raised)] border border-[var(--border-strong)] hover:border-[var(--text-primary)] rounded-[8px] text-[var(--text-primary)] text-[13px] font-medium cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-default"
+                    >
+                      Save
+                    </button>
+                    {keyStored && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveKey}
+                        className="h-8 px-3 bg-[var(--bg-raised)] border border-[var(--border-strong)] hover:border-[var(--red)] rounded-[8px] text-[var(--text-primary)] text-[13px] font-medium cursor-pointer transition-colors"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-4 py-2">
+                  <div>
+                    <div className="text-[14px] font-medium text-[var(--text-primary)]">Database backup</div>
+                    <div className="text-[12px] text-[var(--text-muted)]">
+                      Hecate keeps one automatic backup per day for the last 7 days. Save an extra copy anywhere.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleBackup}
+                    className="h-9 px-4 shrink-0 whitespace-nowrap flex items-center space-x-2 bg-[var(--bg-raised)] border border-[var(--border-strong)] hover:border-[var(--text-primary)] rounded-[8px] text-[var(--text-primary)] text-[13px] font-medium cursor-pointer transition-colors"
+                  >
+                    <Download className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={2} />
+                    <span>Back up now…</span>
+                  </button>
+                </div>
+              </div>
+
+              {desktopStatus && (
+                <div
+                  className={`mt-3 p-3 rounded-[8px] border text-[12px] font-mono ${
+                    desktopStatus.ok
+                      ? 'bg-[var(--green-dim)] border-[var(--green)]/40 text-[var(--green)]'
+                      : 'bg-[var(--red-dim)] border-[var(--red)]/40 text-[var(--red)]'
+                  }`}
+                >
+                  {desktopStatus.message}
+                </div>
+              )}
+            </section>
+          )}
 
           {/* Data & Backup Section */}
           <section className="p-5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[10px]">

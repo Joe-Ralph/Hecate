@@ -9,7 +9,7 @@ export class AnthropicProvider implements AiProvider {
 
   constructor(
     private apiKey: string,
-    private model: string = 'claude-3-5-sonnet-20241022',
+    private model: string = 'claude-sonnet-5-5',
     private proxyUrl?: string
   ) {}
 
