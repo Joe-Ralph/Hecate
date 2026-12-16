@@ -332,6 +332,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
       const reflectionEngine = new DefaultReflectionEngine(adapter, aiProvider, {
         aiEnabled: Boolean(settings.aiConsentGiven),
+        autoCreateTasks: settings.coachAutoCreateTasks !== false,
       });
 
       const todayReflections = await reflectionEngine.getToday();

@@ -82,6 +82,11 @@ export const ReflectionCard: React.FC<ReflectionCardProps> = ({
             <Clock className="w-3 h-3 text-[var(--text-muted)]" strokeWidth={2} />
             <span>{reflection.durationMin} MIN</span>
           </span>
+          {reflection.kind === 'action_item' && (
+            <span className="text-[9px] font-mono uppercase tracking-wider text-[var(--text-muted)] border border-[var(--border-subtle)] px-1 py-0.2 rounded shrink-0">
+              {reflection.savedNodeId ? 'Task added' : 'From your notes'}
+            </span>
+          )}
           {reflection.wording === 'llm' && (
             <span className="text-[9px] font-mono text-[var(--text-muted)] border border-[var(--border-subtle)] px-1 py-0.2 rounded shrink-0">
               AI
@@ -145,17 +150,19 @@ export const ReflectionCard: React.FC<ReflectionCardProps> = ({
                   <span>Snooze until tomorrow</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onSaveAsNode(reflection);
-                  }}
-                  className="w-full px-3 py-1.5 flex items-center gap-2 text-left text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-                >
-                  <Save className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                  <span>Save as node</span>
-                </button>
+                {!(reflection.kind === 'action_item' && reflection.savedNodeId) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onSaveAsNode(reflection);
+                    }}
+                    className="w-full px-3 py-1.5 flex items-center gap-2 text-left text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                  >
+                    <Save className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                    <span>{reflection.kind === 'action_item' ? 'Add to today’s tasks' : 'Save as node'}</span>
+                  </button>
+                )}
 
                 {onExplain && (
                   <button

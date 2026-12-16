@@ -94,6 +94,11 @@ export class DefaultReflectionEngine implements ReflectionEngine {
     }
   }
 
+  configure(config: Partial<EngineConfig>): void {
+    // The generator and coordinator share this object, so mutate it in place
+    Object.assign(this.config, config);
+  }
+
   markNodeDirty(nodeId: string): void {
     this.coordinator.markDirty(nodeId).catch(() => {});
   }

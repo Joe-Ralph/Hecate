@@ -167,5 +167,7 @@ export interface SettingsMap {
   aiMaxTasks?: number;
   aiExcludedTags?: string[];
   aiNotificationTime?: string | null;
+  /** Turn to-dos the coach finds in notes into task nodes automatically (default on). */
+  coachAutoCreateTasks?: boolean;
   [key: string]: any;
 }

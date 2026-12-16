@@ -100,6 +100,7 @@ describe('ReferenceChip and ReflectionCard Source Note UI', () => {
       steps: ['Take action'],
       category: 'work',
       durationMin: 15,
+      wording: 'template',
       sourceNodeIds: ['node-overdue'],
       score: 0.9,
     };
@@ -131,6 +132,7 @@ describe('ReferenceChip and ReflectionCard Source Note UI', () => {
       steps: ['Read both notes', 'Add a reference between them'],
       category: 'learning',
       durationMin: 10,
+      wording: 'template',
       sourceNodeIds: ['node-a', 'node-b'],
       score: 0.95,
     };
@@ -171,6 +173,7 @@ describe('ReferenceChip and ReflectionCard Source Note UI', () => {
       steps: ['Walk'],
       category: 'health',
       durationMin: 20,
+      wording: 'template',
       sourceNodeIds: [],
       score: 0.5,
     };

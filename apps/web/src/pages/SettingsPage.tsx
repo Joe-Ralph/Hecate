@@ -61,6 +61,10 @@ export const SettingsPage: React.FC = () => {
     if (!store.db) return;
     const updated = await store.db.settings.updateSettings({ [key]: value });
     setSettings(updated);
+    if (key === 'coachAutoCreateTasks') {
+      // Takes effect on the running engine, no reload needed
+      store.reflectionEngine?.configure?.({ autoCreateTasks: value !== false });
+    }
   };
 
   const downloadText = (text: string, filename: string, type: string) => {
@@ -238,6 +242,32 @@ export const SettingsPage: React.FC = () => {
                   <option value="openai-compatible">OpenAI-compatible endpoint</option>
                   <option value="ollama">Ollama (local, on-device)</option>
                 </select>
+              </div>
+              <div className="flex items-center justify-between py-2 border-b border-[var(--border-subtle)]">
+                <div>
+                  <div className="text-[14px] font-medium text-[var(--text-primary)]">Create tasks from notes</div>
+                  <div className="text-[12px] text-[var(--text-muted)]">
+                    To-dos the coach finds in your notes are added to today as tasks (no AI involved)
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={settings.coachAutoCreateTasks !== false}
+                  aria-label="Create tasks from notes"
+                  onClick={() => updateSetting('coachAutoCreateTasks', settings.coachAutoCreateTasks === false)}
+                  className={`w-11 h-6 rounded-full transition-colors duration-150 p-1 flex items-center cursor-pointer ${
+                    settings.coachAutoCreateTasks !== false
+                      ? 'bg-[var(--accent)] justify-end'
+                      : 'bg-[var(--border-subtle)] justify-start'
+                  }`}
+                >
+                  <div
+                    className={`w-4 h-4 rounded-full ${
+                      settings.coachAutoCreateTasks !== false ? 'bg-[var(--bg-app)]' : 'bg-[var(--text-muted)]'
+                    }`}
+                  />
+                </button>
               </div>
               <div className="flex items-center justify-between py-2">
                 <div>

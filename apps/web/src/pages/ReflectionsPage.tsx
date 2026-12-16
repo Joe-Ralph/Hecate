@@ -90,6 +90,7 @@ export const ReflectionsPage: React.FC = () => {
           shownAt: r.shown_at ? Number(r.shown_at) : undefined,
           resolvedAt: r.resolved_at ? Number(r.resolved_at) : undefined,
           skipReason: r.skip_reason || undefined,
+          savedNodeId: r.saved_node_id || undefined,
         }))
       );
     } catch (err) {
@@ -191,7 +192,7 @@ export const ReflectionsPage: React.FC = () => {
               Tracked Kinds
             </div>
             <div className="text-2xl font-semibold text-[var(--accent)] font-mono">
-              11 kinds
+              12 kinds
             </div>
           </div>
         </div>

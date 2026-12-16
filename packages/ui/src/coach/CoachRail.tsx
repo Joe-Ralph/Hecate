@@ -124,6 +124,11 @@ export const CoachRail: React.FC<CoachRailProps> = ({
   };
 
   const handleSaveAsNode = async (ref: Reflection) => {
+    // A to-do found in a note is saved by the engine: one task per item, linked to its note
+    if (ref.kind === 'action_item' && onActReflection) {
+      await onActReflection(ref.id, { type: 'save_as_node' });
+      return;
+    }
     if (onSaveAsNode) {
       onSaveAsNode({
         id: ref.id,
