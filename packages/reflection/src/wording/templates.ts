@@ -132,6 +132,14 @@ export function generateTemplateWording(candidate: Candidate): WordingResult {
           durationMin: n,
         };
       }
+      if (f.rule === 'unresolved') {
+        return {
+          title: titleText,
+          rationale: `This looks unresolved in your notes:${quoted || ' something left hanging.'}`,
+          steps: ['Decide whether it still needs doing', 'Take the first step, or note who you are waiting on'],
+          durationMin: n,
+        };
+      }
       return {
         title: titleText,
         rationale: excerpt

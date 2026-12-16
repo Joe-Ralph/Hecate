@@ -59,6 +59,11 @@ describe('action detection', () => {
     expect(detectAction('TODO: renew passport, it expires in June')).toMatchObject({ rule: 'marker', title: 'Renew passport, it expires in June' });
   });
 
+  it('keeps the verb of a follow-up marker', () => {
+    expect(detectAction('Follow-up: landlord about the deposit')?.title).toBe('Follow up: landlord about the deposit');
+    expect(detectAction('Reminder: water the ferns')?.title).toBe('Water the ferns');
+  });
+
   it('keeps the sentence when someone else has to act', () => {
     const item = detectAction('Priya needs to approve the budget before we can hire');
     expect(item?.title).toBe('Priya needs to approve the budget before we can hire');
@@ -78,6 +83,70 @@ describe('action detection', () => {
 
   it('gives the same signature to the same task worded twice', () => {
     expect(actionSignature('Book flights to Lisbon')).toBe(actionSignature('book the Lisbon flights'));
+  });
+});
+
+describe('action detection: statements that only look like tasks', () => {
+  it('ignores an obligation inside a describing clause', () => {
+    expect(detectAction('Stoicism treats patience as a virtue that should be practised daily')).toBeNull();
+    expect(detectAction('Compound interest is a force which must be respected')).toBeNull();
+    // …but not when the note itself is an instruction
+    expect(detectAction('Email the list of bugs that need to be fixed')?.rule).toBe('imperative');
+  });
+
+  it('ignores general passive remarks but keeps passive tasks about a particular thing', () => {
+    expect(detectAction('Habits must be built slowly')).toBeNull();
+    expect(detectAction('Bread dough should be kneaded for ten minutes')).toBeNull();
+    expect(detectAction('The passport must be renewed before the trip')?.title).toBe(
+      'The passport must be renewed before the trip'
+    );
+    expect(detectAction('My bike needs to be serviced')).not.toBeNull();
+    expect(detectAction('Forms must be submitted by Friday')?.hasDeadline).toBe(true);
+    // Not passive: the writer has to be somewhere
+    expect(detectAction('I need to be at the airport by 6')?.title).toBe('Be at the airport by 6');
+  });
+
+  it('ignores views someone else is reported to hold, unless they are about me', () => {
+    expect(detectAction('Kahneman says we should distrust quick intuitions')).toBeNull();
+    expect(detectAction('The author argues that leaders need to listen more')).toBeNull();
+    expect(detectAction('The doctor said I should drink more water')?.title).toBe('Drink more water');
+  });
+
+  it('ignores reports that something was done', () => {
+    expect(detectAction('Clean the gutters was finished last weekend')).toBeNull();
+    expect(detectAction('Order the cake is already sorted')).toBeNull();
+    expect(detectAction('Pay rent - done')).toBeNull();
+    // A completion verb inside a clause does not make the instruction a report
+    expect(detectAction('Check whether the invoice was completed')?.rule).toBe('imperative');
+    expect(detectAction('Ask Sam if the migration is done')?.rule).toBe('imperative');
+  });
+});
+
+describe('action detection: things left hanging', () => {
+  it('notices supplies running down, lapsed dates and unanswered requests', () => {
+    for (const text of [
+      'We are almost out of printer paper',
+      'My driving licence is expired',
+      'The contractor hasn’t sent the quote yet',
+      'No one has responded to the survey invite',
+      'Still waiting on the insurance payout',
+    ]) {
+      const item = detectAction(text);
+      expect(item, text).toMatchObject({ rule: 'unresolved', title: `Sort out: ${text}` });
+      // Unsure by design: shown as a card, never auto-created as a task
+      expect(item!.confidence).toBeLessThan(0.5);
+    }
+  });
+
+  it('does not read ordinary statements as unresolved', () => {
+    expect(detectAction('I still don’t like cilantro')).toBeNull();
+    expect(detectAction('The parcel has not been a problem')).toBeNull();
+    expect(detectAction('The membership was renewed in March')).toBeNull();
+    expect(detectAction('Ran out the door at 7 and made the train')).toBeNull();
+  });
+
+  it('gives the hint the same signature as the note it came from', () => {
+    expect(actionSignature('Sort out: My driving licence is expired')).toBe(actionSignature('my driving licence is expired'));
   });
 });
 

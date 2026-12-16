@@ -5,7 +5,15 @@
 
 import { plainText, tokenize } from './tokens';
 
-export type ActionRule = 'checkbox' | 'marker' | 'obligation' | 'intention' | 'imperative' | 'question';
+export type ActionRule =
+  | 'checkbox'
+  | 'marker'
+  | 'obligation'
+  | 'intention'
+  | 'imperative'
+  | 'question'
+  /** No instruction, but the note describes something left hanging ("still has not replied", "is overdue"). */
+  | 'unresolved';
 
 export interface ActionItem {
   /** The task, phrased as an instruction. */
@@ -19,7 +27,7 @@ export interface ActionItem {
 const MAX_LENGTH = 240;
 const MAX_TITLE = 90;
 
-const MARKER = /^(?:todo|to-do|to do|action item|action|follow[- ]?up|reminder|next step|next action)\s*[:\-–—]\s*(.+)$/i;
+const MARKER = /^(todo|to-do|to do|action item|action|follow[- ]?up|reminder|next step|next action)\s*[:\-–—]\s*(.+)$/i;
 
 const STRONG_OBLIGATION =
   /\b(need(?:s)? to|have to|has to|must|got to|gotta|remember to|don['’]?t forget to|do not forget to|make sure to|be sure to)\s+(.+)$/i;
@@ -33,6 +41,35 @@ const NOT_A_TASK = /\b(?:should|could|would|might|must)(?:n['’]?t)? have\b|\b(
 
 const DEADLINE =
   /\b(?:today|tonight|tomorrow|asap|urgent|urgently|this (?:week|weekend|month)|next (?:week|month)|by (?:mon|tues?|wed(?:nes)?|thur?s?|fri|sat(?:ur)?|sun)(?:day)?|by (?:eod|end of|the end of|noon|tonight|tomorrow|next|\d)|before (?:mon|tues?|wed(?:nes)?|thur?s?|fri|sat(?:ur)?|sun)(?:day)?|due)\b/i;
+
+/** "… a skill that must be trained": the obligation sits in a clause describing something. */
+const RELATIVE_CLAUSE_END = /\b(?:that|which|who|whom|whose)$/i;
+
+/** Someone's view being reported ("Newport says we should …"), with whatever follows the verb. */
+const REPORTED = /\b(?:argues?|argued|says?|said|claims?|claimed|writes?|wrote|suggests?|suggested|states?|stated|explains?|explained|recommends?|recommended|according to)\b(?:\s+that)?\s*(.*)$/i;
+
+/** "be trained", "be done": what follows the obligation is passive. */
+const PASSIVE_START =
+  /^be\s+(?:\w+ly\s+)?(?:\w+ed|\w+[a-z]en|\w+wn|done|sent|paid|built|made|kept|held|found|sold|told|bought|brought|taught|cut|put|set|read)\b/i;
+/** A subject that points at one particular thing ("the passport", "my bike", "Sam's form"). */
+const SPECIFIC_SUBJECT = /^(?:the|this|that|these|those|my|our|your|his|her|their)\b|['’]s\b/i;
+
+/** "… was done on Sunday", "… is already sorted", "Pay rent - done": a report, not a request. */
+const COMPLETION_REPORT =
+  /\b(?:was|were|is|are|been|got|already)\s+(?:already\s+)?(?:done|finished|completed|sorted|handled|resolved|taken care of|cancell?ed)\b|[-–—:(]\s*(?:done|finished|completed)\)?\s*[.!]?$/i;
+/** Words that open a clause; a completion verb after one belongs to that clause ("check whether it was done"). */
+const SUBORDINATOR = /\b(?:if|whether|that|when|once|after|before|until|unless|because|since|why|how|what|which|who)\b/i;
+
+/** States that say something is left hanging without asking for anything. */
+const UNRESOLVED: RegExp[] = [
+  // Supplies running down
+  /\b(?:running (?:low|out)|ran out|run out|almost out|nearly out)\s+(?:on|of)\b/i,
+  // Past a date
+  /\b(?:is|are|was|were)\s+(?:now\s+|long\s+|already\s+)?(?:overdue|past due|expired)\b/i,
+  // Waiting on someone or something
+  /\bstill\s+(?:has|have)(?:n['’]t| not)\b|\b(?:has|have)(?:n['’]t| not)\b[^.]*\byet\b|\b(?:has|have)\s+(?:still|yet)\s+not\b|\bstill waiting (?:on|for)\b/i,
+  /\b(?:nobody|no one|no-one)\s+(?:has|have)\s+(?:yet\s+)?(?:replied|responded|answered|followed up|confirmed|called back|got(?:ten)? back)\b/i,
+];
 
 const ACTION_VERBS = new Set(
   (
@@ -92,7 +129,11 @@ export function detectAction(content: string): ActionItem | null {
   if (box) return finish(text, 'checkbox', 0.9);
 
   const marker = text.match(MARKER);
-  if (marker) return finish(marker[1], 'marker', 0.9);
+  if (marker) {
+    // "Follow up: recruiter" names who, not what; the marker itself is the verb
+    const isFollowUp = /^follow/i.test(marker[1]);
+    return finish(isFollowUp ? `Follow up: ${marker[2]}` : marker[2], 'marker', 0.9);
+  }
 
   if (/\?\s*$/.test(text)) {
     return text.split(/\s+/).length >= 3 ? finish(`Find an answer: ${text}`, 'question', 0.4) : null;
@@ -106,6 +147,18 @@ export function detectAction(content: string): ActionItem | null {
     const m = text.match(pattern);
     if (!m || m.index === undefined) continue;
     const subject = text.slice(0, m.index).trim();
+    if (RELATIVE_CLAUSE_END.test(subject)) continue;
+    const reported = subject.match(REPORTED);
+    if (reported) {
+      // "The doctor said I should rest" is still mine to do; other reported views are not tasks
+      if (/^i$/i.test(reported[1].trim())) return finish(m[2], rule, confidence - 0.1);
+      continue;
+    }
+    if (PASSIVE_START.test(m[2])) {
+      // "The passport must be renewed" asks for something; "habits must be built slowly" is a general remark
+      if (subject && !SPECIFIC_SUBJECT.test(subject) && !hasDeadline) continue;
+      if (!subject || !OWN_SUBJECT.test(subject)) return finish(text, rule, confidence - 0.25);
+    }
     if (OWN_SUBJECT.test(subject)) return finish(m[2], rule, confidence);
     // Someone else has to act ("Maya needs to send the files"): keep the
     // whole sentence, since rewriting it would change who does what.
@@ -116,7 +169,13 @@ export function detectAction(content: string): ActionItem | null {
   const verb = first.replace(/[^a-z]/g, '');
   if (second && ACTION_VERBS.has(verb)) {
     if (NOUN_LIKE.has(verb) && NOUN_FOLLOWERS.has(second.replace(/[^a-z]/g, ''))) return null;
+    const report = text.match(COMPLETION_REPORT);
+    if (report && report.index !== undefined && !SUBORDINATOR.test(text.slice(0, report.index))) return null;
     return finish(text, 'imperative', 0.65);
+  }
+
+  if (UNRESOLVED.some((pattern) => pattern.test(text))) {
+    return finish(`Sort out: ${text}`, 'unresolved', 0.35);
   }
 
   return null;
@@ -127,5 +186,5 @@ export function detectAction(content: string): ActionItem | null {
  * written in two notes is recognised as one.
  */
 export function actionSignature(title: string): string {
-  return [...new Set(tokenize(title.replace(/^Find an answer:\s*/i, '')))].sort().join(' ');
+  return [...new Set(tokenize(title.replace(/^(?:Find an answer|Sort out|Follow up):\s*/i, '')))].sort().join(' ');
 }
