@@ -3,7 +3,8 @@ import { useWorkspaceStore } from '../store/workspaceStore';
 import { AppLoader } from '@hecate/ui';
 import { buildGraphData, neighborhood, GraphData, GraphNode } from '../components/graph/layout';
 import { detectCommunities, CommunityMap } from '../components/graph/communities';
-import { ForceEngine, nodeRadius } from '../components/graph/physics';
+import { ForceEngine } from '../components/graph/physics';
+import { forgetLayout, recallLayout, rememberLayout, structureHash } from '../components/graph/layoutStore';
 import { drawGraph, RenderState, Transform } from '../components/graph/renderer';
 
 export const GraphPage: React.FC = () => {
@@ -31,6 +32,18 @@ export const GraphPage: React.FC = () => {
     nodeId: string | null;
   } | null>(null);
   const stardustRef = useRef<RenderState['stardust']>([]);
+  // The animation loop outlives renders, so it reaches the current draw
+  // function through a ref instead of capturing a stale one.
+  const drawRef = useRef<() => void>(() => {});
+  // structureHash of the graph currently shown; null until the first load
+  const hashRef = useRef<string | null>(null);
+  // Set by REINITIALIZE: the next load ignores and replaces the saved layout
+  const discardSavedRef = useRef(false);
+  const loopRef = useRef<{ raf: number; running: boolean; fitWhenSettled: boolean }>({
+    raf: 0,
+    running: false,
+    fitWhenSettled: false,
+  });
 
   // Decorative star dust, generated once (not data)
   useEffect(() => {
@@ -76,6 +89,7 @@ export const GraphPage: React.FC = () => {
       hoveredId: hovered?.node.id || null,
       selectedId,
       focusSet: focusMode && selectedId && data ? neighborhood(data, selectedId, 2) : null,
+      pinned: engine.pinnedIds(),
       activeTag,
       searchMatches: search.trim()
         ? new Set(
@@ -91,27 +105,102 @@ export const GraphPage: React.FC = () => {
       textColor: css.getPropertyValue('--text-secondary').trim() || '#d8d2c8',
     });
   }, [data, transform, hovered, selectedId, focusMode, activeTag, search]);
+  drawRef.current = draw;
+
+  /**
+   * Stores the current positions and pins so the next visit starts from them.
+   * A layout saved while still moving is stored without its structure hash, so
+   * the next visit finishes relaxing it instead of treating it as settled.
+   */
+  const saveLayout = useCallback((settled = !loopRef.current.running) => {
+    const engine = engineRef.current;
+    const db = useWorkspaceStore.getState().db;
+    if (!engine || !db || !hashRef.current) return;
+    rememberLayout(db.adapter, {
+      hash: settled ? hashRef.current : '',
+      positions: new Map(engine.positions),
+      pinned: engine.pinnedIds(),
+    }).catch((err) => console.warn('Failed to save graph layout:', err));
+  }, []);
+
+  /** Runs the simulation until it settles. Safe to call while already running. */
+  const wake = useCallback(() => {
+    const loop = loopRef.current;
+    if (loop.running) return;
+    loop.running = true;
+    const frame = () => {
+      const engine = engineRef.current;
+      if (!engine) {
+        loop.running = false;
+        return;
+      }
+      // Several ticks per frame: settles ~4x faster at the same frame rate
+      let hot = true;
+      for (let i = 0; i < 4 && hot; i++) hot = engine.tick();
+      drawRef.current();
+      if (hot) {
+        loop.raf = requestAnimationFrame(frame);
+      } else {
+        loop.running = false;
+        saveLayout(true);
+        if (loop.fitWhenSettled) {
+          loop.fitWhenSettled = false;
+          fitToView();
+        }
+      }
+    };
+    loop.raf = requestAnimationFrame(frame);
+  }, []);
 
   // Assemble graph data, then run the simulation live until it settles
   useEffect(() => {
     if (!store.db) return;
     let cancelled = false;
     let raf = 0;
+    let loaded = false;
+    let warming = false;
     setInitializing(true);
 
-    buildGraphData(store.db).then((d) => {
+    const adapter = store.db.adapter;
+    const discardSaved = discardSavedRef.current;
+    discardSavedRef.current = false;
+    const savedLayout = discardSaved ? forgetLayout(adapter).then(() => null) : recallLayout(adapter);
+
+    Promise.all([buildGraphData(store.db), savedLayout]).then(([d, saved]) => {
       if (cancelled) return;
       setData(d);
 
       const communities = detectCommunities(d);
       communitiesRef.current = communities;
-      // Fresh engine: chaos → stable animation replays on every (re)initialization
-      const engine = new ForceEngine(d, communities);
+      const engine = new ForceEngine(d, communities, saved || undefined);
       engineRef.current = engine;
+      loaded = true;
+      const hash = structureHash(d);
+      hashRef.current = hash;
+
+      const seeded = engine.unseededCount < d.nodes.length;
+      if (seeded) {
+        // A previous layout exists: start from it, never from chaos.
+        // Same nodes and links → already settled; otherwise relax gently so
+        // new nodes find their place while the rest barely moves.
+        const unchanged = saved?.hash === hash;
+        engine.setAlpha(unchanged ? 0 : 0.3);
+        fitToView();
+        setInitializing(false);
+        if (unchanged) {
+          raf = requestAnimationFrame(() => drawRef.current());
+        } else {
+          wake();
+        }
+        return;
+      }
+
+      // No usable layout: chaos → stable from scratch.
 
       // Chunked warm-up: a few ticks per frame so the browser keeps painting
       // (no multi-second main-thread block on large graphs)
       let warmTicks = 0;
+      warming = true;
       const warmup = () => {
         if (cancelled) return;
         for (let i = 0; i < 8 && warmTicks < 120; i++) {
@@ -124,22 +213,11 @@ export const GraphPage: React.FC = () => {
         }
 
         // Fit once bounds are near-final: no zoom-in-then-out jump
+        warming = false;
         fitToView();
         setInitializing(false);
-
-        const loop = () => {
-          if (cancelled) return;
-          // Several ticks per frame: settles ~4x faster at the same frame rate
-          let hot = true;
-          for (let i = 0; i < 4 && hot; i++) hot = engine.tick();
-          draw();
-          if (hot) {
-            raf = requestAnimationFrame(loop);
-          } else {
-            fitToView();
-          }
-        };
-        raf = requestAnimationFrame(loop);
+        loopRef.current.fitWhenSettled = true;
+        wake();
       };
       raf = requestAnimationFrame(warmup);
     });
@@ -147,6 +225,11 @@ export const GraphPage: React.FC = () => {
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(loopRef.current.raf);
+      // Leaving the graph, or about to reload it after an edit: keep where things are
+      if (loaded && !warming) saveLayout();
+      loopRef.current.running = false;
+      loopRef.current.fitWhenSettled = false;
     };
   }, [store.db, store.version, reinitCount]);
 
@@ -259,8 +342,11 @@ export const GraphPage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setReinitCount((c) => c + 1)}
-            title="Reinitialize the layout: replays the chaos-to-stable simulation from scratch"
+            onClick={() => {
+              discardSavedRef.current = true;
+              setReinitCount((c) => c + 1);
+            }}
+            title="Discard the saved layout and all pins, then lay the graph out again from scratch"
             className="h-7 px-2.5 rounded-[6px] text-[11px] font-mono bg-[var(--bg-raised)] text-[var(--text-muted)] border border-[var(--border-strong)] hover:text-[var(--accent)] hover:border-[var(--border-accent)] cursor-pointer"
           >
             REINITIALIZE
@@ -325,44 +411,62 @@ export const GraphPage: React.FC = () => {
               if (!drag.moved) return;
 
               if (drag.nodeId && engine) {
-                // Drag a node: pin it and gently reheat the simulation
+                // Drag a node: pin it under the cursor and keep the simulation warm
                 const rect = canvasRef.current!.getBoundingClientRect();
                 const x = (e.clientX - rect.left - transform.x) / transform.k;
                 const y = (e.clientY - rect.top - transform.y) / transform.k;
-                engine.setFixed(drag.nodeId, x, y);
+                engine.pin(drag.nodeId, x, y);
                 engine.reheat(0.12);
-                engine.tick();
-                draw();
+                wake();
               } else {
                 setTransform((t) => ({ ...t, x: t.x + e.movementX, y: t.y + e.movementY }));
               }
               return;
             }
             const n = findNodeAt(e.clientX, e.clientY);
+            if (!n && !hovered) return;
             setHovered(n ? { node: n, x: e.clientX, y: e.clientY } : null);
           }}
           onMouseUp={(e) => {
             const drag = dragRef.current;
             dragRef.current = null;
             const engine = engineRef.current;
-            if (drag?.nodeId && engine) {
-              engine.clearFixed(drag.nodeId);
+            if (drag?.nodeId && engine && drag.moved) {
+              // The node stays pinned where it was dropped; neighbours relax around it
+              engine.reheat(0.12);
+              wake();
+              saveLayout();
             }
             if (drag?.moved) return;
             const n = findNodeAt(e.clientX, e.clientY);
             if (n) {
+              // Click selects and stays on the graph (so Focus can be used);
+              // Ctrl/Cmd+click opens in a side panel, double-click opens.
               setSelectedId(n.id);
-              store.openNode(n.id, e.metaKey || e.ctrlKey);
+              if (e.metaKey || e.ctrlKey) store.openNode(n.id, true);
             } else {
               setSelectedId(null);
               setFocusMode(false);
             }
           }}
+          onDoubleClick={(e) => {
+            const n = findNodeAt(e.clientX, e.clientY);
+            if (n) store.openNode(n.id);
+          }}
+          onContextMenu={(e) => {
+            // Right-click releases a pinned node back to the simulation
+            const engine = engineRef.current;
+            const n = findNodeAt(e.clientX, e.clientY);
+            if (!engine || !n || !engine.isPinned(n.id)) return;
+            e.preventDefault();
+            engine.unpin(n.id);
+            engine.reheat(0.12);
+            wake();
+            saveLayout();
+          }}
           onMouseLeave={() => {
             setHovered(null);
-            if (dragRef.current?.nodeId) {
-              engineRef.current?.clearFixed(dragRef.current.nodeId);
-            }
+            if (dragRef.current?.nodeId && dragRef.current.moved) saveLayout();
             dragRef.current = null;
           }}
         />
@@ -398,7 +502,7 @@ export const GraphPage: React.FC = () => {
               </div>
             )}
             <div className="text-[11px] font-mono text-[var(--text-faint)] mt-2">
-              {hovered.node.degree} links · click to open
+              {hovered.node.degree} links · double-click to open
             </div>
           </div>
         )}
@@ -412,7 +516,6 @@ export const GraphPage: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setActiveTag(activeTag === name ? null : name);
-                  engineRef.current?.reheat(0.15);
                 }}
                 className={`flex items-center space-x-1.5 text-[11px] cursor-pointer transition-opacity ${
                   activeTag && activeTag !== name ? 'opacity-40' : ''
@@ -443,7 +546,7 @@ export const GraphPage: React.FC = () => {
         </div>
 
         <div className="absolute right-4 bottom-4 text-[10px] font-mono text-[var(--text-faint)] select-none">
-          drag pan · scroll zoom · drag node to rearrange · click opens
+          drag pan · scroll zoom · drag node to pin · right-click unpins · click selects · double-click opens
         </div>
       </div>
     </div>

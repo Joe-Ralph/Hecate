@@ -5,7 +5,7 @@
  * Glow is reserved for hubs, hovered nodes, and the selected node.
  */
 
-import { GraphData } from './layout';
+import { GraphData, GraphNode } from './layout';
 import { CommunityMap } from './communities';
 import { Point, nodeRadius } from './physics';
 
@@ -23,6 +23,7 @@ export interface RenderState {
   hoveredId: string | null;
   selectedId: string | null;
   focusSet: Set<string> | null;
+  pinned: Set<string>;
   activeTag: string | null;
   searchMatches: Set<string>;
   stardust: Array<{ x: number; y: number; r: number; alpha: number }>;
@@ -63,7 +64,7 @@ function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, co
 export function drawGraph(ctx: CanvasRenderingContext2D, state: RenderState) {
   const {
     data, positions, communities, transform, hoveredId, selectedId,
-    focusSet, activeTag, searchMatches, stardust, width, height, accent, textColor,
+    focusSet, pinned, activeTag, searchMatches, stardust, width, height, accent, textColor,
   } = state;
 
   // Warm charcoal background (graph-specific per visual direction)
@@ -107,7 +108,8 @@ export function drawGraph(ctx: CanvasRenderingContext2D, state: RenderState) {
     const isHovered = hoveredId === l.source || hoveredId === l.target;
     const isSelected = selectedId === l.source || selectedId === l.target;
 
-    let alpha = crossCommunity ? 0.2 : 0.11;
+    // Parent/child links are structure, not statements: keep them quieter
+    let alpha = l.kind === 'hierarchy' ? 0.08 : crossCommunity ? 0.2 : 0.11;
     let color = EDGE_GREY;
     if (isSelected) {
       alpha = 0.85;
@@ -152,6 +154,14 @@ export function drawGraph(ctx: CanvasRenderingContext2D, state: RenderState) {
     ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
     ctx.fill();
 
+    // Pinned nodes carry a small square frame: they hold their place in the layout
+    if (pinned.has(n.id)) {
+      ctx.globalAlpha = 0.6 * dim;
+      ctx.strokeStyle = textColor;
+      ctx.lineWidth = 1 / transform.k;
+      ctx.strokeRect(p.x - r - 2, p.y - r - 2, (r + 2) * 2, (r + 2) * 2);
+    }
+
     if (isSelected || searchMatches.has(n.id)) {
       ctx.globalAlpha = dim;
       ctx.strokeStyle = accent;
@@ -163,47 +173,84 @@ export function drawGraph(ctx: CanvasRenderingContext2D, state: RenderState) {
   }
   ctx.globalAlpha = 1;
 
-  // Zoom-progressive labels (positions never change between zoom levels)
+  ctx.restore();
+
+  // Zoom-progressive labels. Drawn in screen space so text stays the same
+  // readable size at every zoom level; which labels appear depends on zoom.
   const k = transform.k;
   const zoomLevel = k < 0.6 ? 'universe' : k < 1.5 ? 'community' : 'details';
+  const toScreen = (p: Point): Point => ({ x: p.x * k + transform.x, y: p.y * k + transform.y });
+  const LABEL_MARGIN = 80;
+  const onScreen = (s: Point) =>
+    s.x > -LABEL_MARGIN && s.x < width + LABEL_MARGIN && s.y > -LABEL_MARGIN && s.y < height + LABEL_MARGIN;
 
+  ctx.textAlign = 'center';
+  ctx.fillStyle = textColor;
+
+  // A label is drawn only if its box is clear of every label already placed,
+  // so the order below is a priority order: communities, then nodes by degree.
+  const placed: Array<{ x0: number; y0: number; x1: number; y1: number }> = [];
+  const tryPlace = (text: string, x: number, y: number, alpha: number): boolean => {
+    const half = ctx.measureText(text).width / 2 + LABEL_PADDING;
+    const box = { x0: x - half, x1: x + half, y0: y - LABEL_HEIGHT, y1: y + LABEL_PADDING };
+    for (const p of placed) {
+      if (box.x0 < p.x1 && box.x1 > p.x0 && box.y0 < p.y1 && box.y1 > p.y0) return false;
+    }
+    placed.push(box);
+    ctx.globalAlpha = alpha;
+    ctx.fillText(text, x, y);
+    return true;
+  };
+
+  // Hubs whose title is already on screen as their community's label
+  const namedByCommunity = new Set<string>();
   if (zoomLevel === 'universe') {
     // Community labels at their centers of gravity
     ctx.font = '11px "JetBrains Mono", monospace';
-    ctx.textAlign = 'center';
     for (const c of communities.communities.slice(0, 12)) {
       const center = communitiesCenter(c.nodeIds, positions);
       if (!center) continue;
-      ctx.globalAlpha = 0.55;
-      ctx.fillStyle = textColor;
-      ctx.fillText(c.label, center.x, center.y);
+      const sc = toScreen(center);
+      const shown = onScreen(sc) && tryPlace(c.label, sc.x, sc.y, 0.55);
+      if (shown && !c.label.startsWith('#')) namedByCommunity.add(c.id);
     }
   }
 
   ctx.font = '11px Inter, sans-serif';
-  ctx.textAlign = 'center';
-  let drawn = 0;
-  for (const n of data.nodes) {
+  const minDegree = zoomLevel === 'universe' ? 10 : zoomLevel === 'community' ? 3 : 0;
+  for (const n of byDegree(data)) {
+    if (placed.length >= MAX_LABELS) break;
+    const forced = n.id === selectedId || n.id === hoveredId;
+    if (n.degree < minDegree && !forced) {
+      // Sorted by degree: nothing further down qualifies unless it is forced
+      if (!selectedId && !hoveredId) break;
+      continue;
+    }
     if (dimmed(n.id) < 0.2) continue;
-    const isHubLabel = n.degree >= (zoomLevel === 'universe' ? 10 : 3);
-    const show =
-      zoomLevel === 'details'
-        ? true
-        : zoomLevel === 'community'
-          ? isHubLabel || n.hasChildren
-          : n.degree >= 10;
-    if (!show) continue;
-    if (zoomLevel === 'details' && ++drawn > 400) break;
+    if (!forced && namedByCommunity.has(n.id)) continue;
 
     const p = positions.get(n.id);
     if (!p) continue;
-    const r = nodeRadius(n.degree);
-    ctx.globalAlpha = n.hasChildren ? 0.95 : 0.7;
-    ctx.fillStyle = textColor;
-    ctx.fillText(n.title.slice(0, 30), p.x, p.y + r + 12 / Math.sqrt(k));
+    const sp = toScreen(p);
+    if (!onScreen(sp)) continue;
+    tryPlace(n.title.slice(0, 30), sp.x, sp.y + nodeRadius(n.degree) * k + 13, n.hasChildren ? 0.95 : 0.7);
   }
   ctx.globalAlpha = 1;
-  ctx.restore();
+}
+
+const LABEL_HEIGHT = 12;
+const LABEL_PADDING = 3;
+const MAX_LABELS = 250;
+
+/** Nodes ordered most-connected first, cached per node array. */
+const degreeOrder = new WeakMap<GraphNode[], GraphNode[]>();
+function byDegree(data: GraphData): GraphNode[] {
+  let sorted = degreeOrder.get(data.nodes);
+  if (!sorted) {
+    sorted = [...data.nodes].sort((x, y) => y.degree - x.degree || x.id.localeCompare(y.id));
+    degreeOrder.set(data.nodes, sorted);
+  }
+  return sorted;
 }
 
 function communitiesCenter(nodeIds: string[], positions: Map<string, Point>): Point | null {

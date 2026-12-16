@@ -12,6 +12,7 @@ export interface GraphNode {
   tagIds: string[];
   tagNames: string[];
   hasChildren: boolean;
+  /** Number of links touching this node: references plus parent/child links. */
   degree: number;
 }
 
@@ -23,6 +24,7 @@ export interface GraphLink {
 
 export interface GraphData {
   nodes: GraphNode[];
+  /** Reference links (source references target) and hierarchy links (source is the parent of target). */
   links: GraphLink[];
   childrenOf: Map<string | null, string[]>;
 }
@@ -57,11 +59,26 @@ export async function buildGraphData(db: HecateDatabase): Promise<GraphData> {
 
   const degree = new Map<string, number>();
   const links: GraphLink[] = [];
+  const addLink = (source: string, target: string, kind: GraphLink['kind']) => {
+    links.push({ source, target, kind });
+    degree.set(source, (degree.get(source) || 0) + 1);
+    degree.set(target, (degree.get(target) || 0) + 1);
+  };
+
+  // The ref table can hold the same pair twice (inline and field); draw it once.
+  const seenRefs = new Set<string>();
   for (const r of refRows) {
     if (!idSet.has(r.source_node_id) || !idSet.has(r.target_node_id)) continue;
-    links.push({ source: r.source_node_id, target: r.target_node_id, kind: 'reference' });
-    degree.set(r.source_node_id, (degree.get(r.source_node_id) || 0) + 1);
-    degree.set(r.target_node_id, (degree.get(r.target_node_id) || 0) + 1);
+    if (r.source_node_id === r.target_node_id) continue;
+    const key = `${r.source_node_id}>${r.target_node_id}`;
+    if (seenRefs.has(key)) continue;
+    seenRefs.add(key);
+    addLink(r.source_node_id, r.target_node_id, 'reference');
+  }
+
+  for (const [parent, children] of childrenOf) {
+    if (!parent) continue;
+    for (const child of children) addLink(parent, child, 'hierarchy');
   }
 
   const nodes: GraphNode[] = rows.map((r: any) => ({
@@ -87,10 +104,6 @@ export function neighborhood(data: GraphData, startId: string, hops: number): Se
     adj.get(b)!.add(a);
   };
   for (const l of data.links) add(l.source, l.target);
-  for (const [parent, children] of data.childrenOf) {
-    if (!parent) continue;
-    for (const c of children) add(parent, c);
-  }
 
   const visited = new Set<string>([startId]);
   let frontier = [startId];
