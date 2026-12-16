@@ -1,6 +1,15 @@
 import { StorageAdapter } from '@hecate/storage';
 import { SkipReason } from '../types';
 
+export interface FeedbackKeys {
+  kindKey: string;
+  /** Kind narrowed by tag, or for action items by detection rule. */
+  kindTagKey?: string;
+  categoryKey: string;
+  /** The one item itself, e.g. `evergreen:<id>`. */
+  itemKey?: string;
+}
+
 export class PreferenceLearner {
   constructor(private adapter: StorageAdapter) {}
 
@@ -46,7 +55,7 @@ export class PreferenceLearner {
    * Applies learning update from a skip (Section 10.2)
    */
   async applySkip(
-    keys: { kindKey: string; kindTagKey?: string; categoryKey: string },
+    keys: FeedbackKeys,
     reason?: SkipReason,
     now: number = Date.now()
   ): Promise<{ deltaAlpha: number; deltaBeta: number }> {
@@ -78,6 +87,9 @@ export class PreferenceLearner {
       if (keys.kindTagKey) {
         await this.adjustWeight(keys.kindTagKey, deltaAlpha, deltaBeta, now);
       }
+      if (keys.itemKey) {
+        await this.adjustWeight(keys.itemKey, deltaAlpha, deltaBeta, now);
+      }
     }
 
     return { deltaAlpha, deltaBeta };
@@ -87,12 +99,15 @@ export class PreferenceLearner {
    * Applies learning update from done (Section 10.2): alpha += 1
    */
   async applyDone(
-    keys: { kindKey: string; kindTagKey?: string; categoryKey: string },
+    keys: FeedbackKeys,
     now: number = Date.now()
   ): Promise<void> {
     await this.adjustWeight(keys.kindKey, 1.0, 0, now);
     if (keys.kindTagKey) {
       await this.adjustWeight(keys.kindTagKey, 1.0, 0, now);
+    }
+    if (keys.itemKey) {
+      await this.adjustWeight(keys.itemKey, 1.0, 0, now);
     }
     await this.adjustWeight(keys.categoryKey, 1.0, 0, now);
   }

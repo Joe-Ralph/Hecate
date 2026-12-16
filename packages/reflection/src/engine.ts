@@ -24,13 +24,24 @@ import { PreferenceLearner } from './feedback/learn';
 import { RollupBuilder } from './rollups/build';
 import { SeededRNG } from './scoring/bandit';
 import { EVERGREEN_LIBRARY, filterEvergreenLibrary } from './evergreen/library';
+import { dislikeKey } from './scoring/score';
+import { detectAction, actionSignature, ActionItem } from './text/actions';
+import { TaskWriter } from './tasks';
+import { FeedbackKeys } from './feedback/learn';
 
 export interface EngineUndoState {
   skippedReflection: Reflection;
   replacementReflection: Reflection;
-  learningDelta?: { deltaAlpha: number; deltaBeta: number; keys: any };
-  addedMuteId?: string;
+  learningDelta?: { deltaAlpha: number; deltaBeta: number; keys: FeedbackKeys };
+  addedMuteIds: string[];
+  /** What the skip did to the task node created for the card, if anything. */
+  taskNodeChange?: { nodeId: string; change: 'trashed' | 'done' };
   timestamp: number;
+}
+
+/** A skip that says "I do not want this", as opposed to "not now" or "already did it". */
+export function isDislike(reason?: string | null): boolean {
+  return !reason || reason === 'not_relevant' || reason === 'not_interested';
 }
 
 export class DefaultReflectionEngine implements ReflectionEngine {
@@ -40,6 +51,7 @@ export class DefaultReflectionEngine implements ReflectionEngine {
   private events: EventLogger;
   private learner: PreferenceLearner;
   private rollupBuilder: RollupBuilder;
+  private tasks: TaskWriter;
 
   private listeners = new Map<string, Set<(p: any) => void>>();
   private undoStack: EngineUndoState[] = [];
@@ -60,6 +72,7 @@ export class DefaultReflectionEngine implements ReflectionEngine {
     this.events = new EventLogger(adapter);
     this.learner = new PreferenceLearner(adapter);
     this.rollupBuilder = new RollupBuilder(adapter);
+    this.tasks = new TaskWriter(adapter);
   }
 
   on(event: 'changed' | 'wording-upgraded' | 'run-failed', cb: (p: unknown) => void): () => void {
@@ -119,20 +132,29 @@ export class DefaultReflectionEngine implements ReflectionEngine {
     const mutedTopicIds = new Set(activeMutes.filter((m) => m.scope === 'topic').map((m) => m.target_id));
     const mutedKinds = new Set(activeMutes.filter((m) => m.scope === 'kind').map((m) => m.target_id));
     const mutedEvergreenIds = new Set(activeMutes.filter((m) => m.scope === 'evergreen').map((m) => m.target_id));
+    const mutedSignatures = new Set(activeMutes.filter((m) => m.scope === 'signature').map((m) => m.target_id));
+    const dislikeCounts = await this.loadDislikeCounts();
 
     const weights = await this.learner.getAllWeights();
 
     // Shown titles last 14 days
     const fourteenDaysAgo = now - 14 * 24 * 60 * 60 * 1000;
-    const prevShown = await this.adapter.query<{ title: string; kind: string; source_node_ids: string }>(
-      'SELECT title, kind, source_node_ids FROM reflection WHERE created_at >= ?',
-      [fourteenDaysAgo]
-    );
+    const prevShown = await this.adapter.query<{
+      title: string;
+      kind: string;
+      source_node_ids: string;
+      shown_at: number | null;
+    }>('SELECT title, kind, source_node_ids, shown_at FROM reflection WHERE created_at >= ?', [fourteenDaysAgo]);
     const shownTitlesLast14Days = prevShown.map((p) => p.title);
 
     const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
     const shownKindSourcesLast7Days = new Set<string>();
+    const actionItemCooldown = now - 20 * 60 * 60 * 1000;
     for (const p of prevShown) {
+      // An action item that was shown but did not become a task (daily cap,
+      // low confidence) may come back the next day; one that only sat in the
+      // reserve was never seen and is not held back at all.
+      if (p.kind === 'action_item' && !(p.shown_at && Number(p.shown_at) >= actionItemCooldown)) continue;
       if (p.source_node_ids) {
         try {
           const sIds = JSON.parse(p.source_node_ids);
@@ -149,6 +171,8 @@ export class DefaultReflectionEngine implements ReflectionEngine {
       mutedTopicIds,
       mutedKinds,
       mutedEvergreenIds,
+      mutedSignatures,
+      dislikeCounts,
       snoozedSourceIds: new Map(),
       shownTitlesLast14Days,
       shownKindSourcesLast7Days,
@@ -179,8 +203,9 @@ export class DefaultReflectionEngine implements ReflectionEngine {
     });
 
     // 6. Expire previous unresolved reflections
+    //    (the old reserve goes too: it is rebuilt below from current notes)
     await this.adapter.execute(
-      "UPDATE reflection SET status = 'expired' WHERE status IN ('shown', 'queued') AND slot IS NOT NULL"
+      "UPDATE reflection SET status = 'expired' WHERE (status IN ('shown', 'queued') AND slot IS NOT NULL) OR (status = 'queued' AND slot IS NULL)"
     );
 
     // 7. Insert new slots and reserve
@@ -214,6 +239,15 @@ export class DefaultReflectionEngine implements ReflectionEngine {
       await this.insertReflection(ref, runId);
       await this.events.logEvent({ reflectionId: rId, type: 'shown', now });
       visibleReflections.push(ref);
+    }
+
+    // 7b. Visible action items become real tasks under today's day node
+    for (let i = 0; i < visibleReflections.length; i++) {
+      await this.maybeAutoCreateTask(
+        visibleReflections[i],
+        Number(selection.slots[i].candidate.facts?.confidence ?? 0),
+        now
+      );
     }
 
     // Reserve slots (slot = null, status = 'queued')
@@ -309,12 +343,6 @@ export class DefaultReflectionEngine implements ReflectionEngine {
     const current = this.parseReflection(rows[0]);
     const currentSlot = current.slot;
 
-    // Build keys for feedback
-    const primaryTag = current.sourceNodeIds[0] ? '#idea' : undefined;
-    const kindKey = `kind:${current.kind}`;
-    const kindTagKey = primaryTag ? `kind_tag:${current.kind}|${primaryTag}` : undefined;
-    const categoryKey = `category:${current.category}`;
-
     if (action.type === 'start') {
       await this.adapter.execute("UPDATE reflection SET status = 'started' WHERE id = ?", [id]);
       await this.events.logEvent({ reflectionId: id, type: 'start', now });
@@ -323,6 +351,7 @@ export class DefaultReflectionEngine implements ReflectionEngine {
     }
 
     if (action.type === 'done') {
+      const keys = await this.feedbackKeys(current);
       await this.adapter.execute(
         "UPDATE reflection SET status = 'done', resolved_at = ? WHERE id = ?",
         [now, id]
@@ -335,15 +364,16 @@ export class DefaultReflectionEngine implements ReflectionEngine {
       });
 
       // Apply learning update
-      await this.learner.applyDone({ kindKey, kindTagKey, categoryKey }, now);
+      await this.learner.applyDone(keys, now);
 
-      // If notes provided or save requested, create child note under source node
+      // The task created for this card is done as well
+      if (current.kind === 'action_item' && current.savedNodeId) {
+        await this.tasks.setDone(current.savedNodeId, true);
+      }
+
+      // Notes are kept as a child of the source note
       if (action.notes && current.sourceNodeIds[0]) {
-        await this.adapter.execute(
-          `INSERT INTO node (id, parent_id, position, kind, content, created_at, updated_at)
-           VALUES (?, ?, 'a0', 'note', ?, ?, ?)`,
-          [generateUlid(), current.sourceNodeIds[0], action.notes, now, now]
-        );
+        await this.tasks.addChildNote(current.sourceNodeIds[0], action.notes);
       }
 
       // Mark source node dirty to recalculate maturity rung
@@ -358,6 +388,7 @@ export class DefaultReflectionEngine implements ReflectionEngine {
 
     if (action.type === 'skip') {
       this.consecutiveSkipsToday++;
+      const keys = await this.feedbackKeys(current);
 
       // 1. Mark card skipped
       await this.adapter.execute(
@@ -372,54 +403,96 @@ export class DefaultReflectionEngine implements ReflectionEngine {
       });
 
       // 2. Apply learning update
-      const learningDelta = await this.learner.applySkip(
-        { kindKey, kindTagKey, categoryKey },
-        action.reason,
-        now
-      );
+      const learningDelta = await this.learner.applySkip(keys, action.reason, now);
 
-      // 3. Apply mutes based on reason
-      let addedMuteId: string | undefined;
+      // 3. Mutes. A dislike mutes the item for a while; once it has been
+      //    disliked often enough (once, for an action item) it is muted for good.
+      const addedMuteIds: string[] = [];
       const targetId = current.sourceNodeIds[0] || current.evergreenId;
       const scope = current.sourceNodeIds[0] ? 'node' : 'evergreen';
+      const disliked = isDislike(action.reason);
+      const isActionItem = current.kind === 'action_item';
 
-      if (action.reason === 'not_relevant' && targetId) {
-        addedMuteId = await this.mutes.addMute({
-          scope,
-          targetId,
-          until: now + (this.config.skipMuteNodeDays || 30) * 24 * 60 * 60 * 1000,
-          reason: 'skip_not_relevant',
-          now,
-        });
-      } else if (action.reason === 'not_interested') {
-        addedMuteId = await this.mutes.addMute({
-          scope: 'topic',
-          targetId: current.category,
-          until: null,
-          reason: 'skip_not_interested',
-          now,
-        });
-      } else if (!action.reason && targetId) {
-        addedMuteId = await this.mutes.addMute({
-          scope,
-          targetId,
-          until: now + 14 * 24 * 60 * 60 * 1000,
-          reason: 'skip_no_reason',
-          now,
-        });
+      if (disliked && targetId) {
+        const count = (await this.loadDislikeCounts()).get(dislikeKey(current)) || 0;
+        const banned = count >= (isActionItem ? 1 : this.config.dislikeBanThreshold);
+        if (banned) {
+          addedMuteIds.push(
+            await this.mutes.addMute({ scope, targetId, until: null, reason: 'dislike_ban', now })
+          );
+          const signature = isActionItem ? actionSignature(current.title) : '';
+          if (signature) {
+            // The same task worded the same way in another note stays away too
+            addedMuteIds.push(
+              await this.mutes.addMute({
+                scope: 'signature',
+                targetId: signature,
+                until: null,
+                reason: 'dislike_ban',
+                now,
+              })
+            );
+          }
+        } else if (action.reason === 'not_relevant') {
+          addedMuteIds.push(
+            await this.mutes.addMute({
+              scope,
+              targetId,
+              until: now + (this.config.skipMuteNodeDays || 30) * 24 * 60 * 60 * 1000,
+              reason: 'skip_not_relevant',
+              now,
+            })
+          );
+        } else if (!action.reason) {
+          addedMuteIds.push(
+            await this.mutes.addMute({
+              scope,
+              targetId,
+              until: now + 14 * 24 * 60 * 60 * 1000,
+              reason: 'skip_no_reason',
+              now,
+            })
+          );
+        }
+      }
+      // "Not interested" silences the whole category. Not for action items:
+      // those are the user's own to-dos and the item itself is already banned.
+      if (action.reason === 'not_interested' && !isActionItem) {
+        addedMuteIds.push(
+          await this.mutes.addMute({
+            scope: 'topic',
+            targetId: current.category,
+            until: null,
+            reason: 'skip_not_interested',
+            now,
+          })
+        );
       }
 
-      // 4. Promote best replacement from reserve into slot
+      // 4. The task node created for an action item follows the verdict
+      let taskNodeChange: EngineUndoState['taskNodeChange'];
+      if (isActionItem && current.savedNodeId) {
+        if (disliked) {
+          await this.tasks.trash(current.savedNodeId);
+          taskNodeChange = { nodeId: current.savedNodeId, change: 'trashed' };
+        } else if (action.reason === 'already_did') {
+          await this.tasks.setDone(current.savedNodeId, true);
+          taskNodeChange = { nodeId: current.savedNodeId, change: 'done' };
+        }
+      }
+
+      // 5. Promote best replacement from reserve into slot
       const replacement = await this.promoteReplacement(current, currentSlot, now);
 
-      // 5. Store undo state
+      // 6. Store undo state
       const undoToken = generateUlid();
       if (replacement) {
         this.undoStack.push({
           skippedReflection: current,
           replacementReflection: replacement,
-          learningDelta: { ...learningDelta, keys: { kindKey, kindTagKey, categoryKey } },
-          addedMuteId,
+          learningDelta: { ...learningDelta, keys },
+          addedMuteIds,
+          taskNodeChange,
           timestamp: now,
         });
       }
@@ -431,7 +504,7 @@ export class DefaultReflectionEngine implements ReflectionEngine {
     if (action.type === 'undo') {
       const lastUndo = this.undoStack.pop();
       if (lastUndo && now - lastUndo.timestamp <= 5000) {
-        // Restore skipped card
+        // Restore skipped card (this also takes its dislike back)
         await this.adapter.execute(
           `UPDATE reflection SET status = 'shown', resolved_at = NULL, skip_reason = NULL, slot = ? WHERE id = ?`,
           [lastUndo.skippedReflection.slot, lastUndo.skippedReflection.id]
@@ -446,15 +519,23 @@ export class DefaultReflectionEngine implements ReflectionEngine {
         // Reverse learning delta
         if (lastUndo.learningDelta) {
           const { deltaAlpha, deltaBeta, keys } = lastUndo.learningDelta;
-          await this.learner.adjustWeight(keys.kindKey, -deltaAlpha, -deltaBeta, now);
-          if (keys.kindTagKey) {
-            await this.learner.adjustWeight(keys.kindTagKey, -deltaAlpha, -deltaBeta, now);
+          if (deltaAlpha !== 0 || deltaBeta !== 0) {
+            for (const key of [keys.kindKey, keys.kindTagKey, keys.itemKey]) {
+              if (key) await this.learner.adjustWeight(key, -deltaAlpha, -deltaBeta, now);
+            }
           }
         }
 
-        // Remove mute if added
-        if (lastUndo.addedMuteId) {
-          await this.mutes.unmute(lastUndo.addedMuteId);
+        // Remove mutes the skip added
+        for (const muteId of lastUndo.addedMuteIds) {
+          await this.mutes.unmute(muteId);
+        }
+
+        // Bring the task node back to how it was
+        if (lastUndo.taskNodeChange) {
+          const { nodeId, change } = lastUndo.taskNodeChange;
+          if (change === 'trashed') await this.tasks.restore(nodeId);
+          else await this.tasks.setDone(nodeId, false);
         }
 
         await this.events.logEvent({
@@ -475,7 +556,7 @@ export class DefaultReflectionEngine implements ReflectionEngine {
         [action.until, id]
       );
       await this.events.logEvent({ reflectionId: id, type: 'snooze', now });
-      await this.learner.adjustWeight(kindKey, 0, 0.1, now);
+      await this.learner.adjustWeight(`kind:${current.kind}`, 0, 0.1, now);
 
       const replacement = await this.promoteReplacement(current, currentSlot, now);
       this.emit('changed');
@@ -483,14 +564,9 @@ export class DefaultReflectionEngine implements ReflectionEngine {
     }
 
     if (action.type === 'save_as_node') {
-      const sourceId = current.sourceNodeIds[0];
-      const createdId = generateUlid();
-      await this.adapter.execute(
-        `INSERT INTO node (id, parent_id, position, kind, content, created_at, updated_at)
-         VALUES (?, ?, 'a0', 'note', ?, ?, ?)`,
-        [createdId, sourceId || null, current.title, now, now]
-      );
-      await this.adapter.execute('UPDATE reflection SET saved_node_id = ? WHERE id = ?', [createdId, id]);
+      // Already saved (by hand or automatically): nothing to do
+      if (current.savedNodeId) return {};
+      await this.saveAsTask(current, now);
       await this.events.logEvent({ reflectionId: id, type: 'save', now });
       this.emit('changed');
       return {};
@@ -516,10 +592,21 @@ export class DefaultReflectionEngine implements ReflectionEngine {
     const mutedTopics = new Set(activeMutes.filter((m) => m.scope === 'topic').map((m) => m.target_id));
     const mutedKinds = new Set(activeMutes.filter((m) => m.scope === 'kind').map((m) => m.target_id));
     const mutedEvergreens = new Set(activeMutes.filter((m) => m.scope === 'evergreen').map((m) => m.target_id));
+    const mutedSignatures = new Set(activeMutes.filter((m) => m.scope === 'signature').map((m) => m.target_id));
+
+    // Reserve action items whose note no longer asks for anything are stale
+    const staleActionItems = new Set<string>();
+    for (const r of reserveRows) {
+      if (r.kind !== 'action_item') continue;
+      const detected = await this.detectFromSource(this.parseReflection(r));
+      if (!detected) staleActionItems.add(r.id);
+    }
 
     // Filter out rows violating mutes
     const validReserveRows = reserveRows.filter((r) => {
       if (mutedKinds.has(r.kind)) return false;
+      if (staleActionItems.has(r.id)) return false;
+      if (r.kind === 'action_item' && mutedSignatures.has(actionSignature(r.title || ''))) return false;
       if (r.category && mutedTopics.has(r.category)) return false;
       if (r.evergreen_id && mutedEvergreens.has(r.evergreen_id)) return false;
       const sIds = r.source_node_ids ? JSON.parse(r.source_node_ids) : [];
@@ -587,10 +674,88 @@ export class DefaultReflectionEngine implements ReflectionEngine {
       bestRow.slot = slot;
       bestRow.shown_at = now;
       replacementRef = this.parseReflection(bestRow);
+      if (replacementRef.kind === 'action_item') {
+        const detected = await this.detectFromSource(replacementRef);
+        await this.maybeAutoCreateTask(replacementRef, detected?.confidence ?? 0, now);
+      }
     }
 
     await this.events.logEvent({ reflectionId: replacementRef.id, type: 'shown', now });
     return replacementRef;
+  }
+
+  /** Runs the detector again on the note an action-item card came from. */
+  private async detectFromSource(ref: Reflection): Promise<ActionItem | null> {
+    const sourceId = ref.sourceNodeIds[0];
+    if (!sourceId) return null;
+    const content = await this.tasks.liveContent(sourceId);
+    return content === null ? null : detectAction(content);
+  }
+
+  /** Creates the task node for a card unless it already has one. */
+  private async saveAsTask(ref: Reflection, now: number): Promise<string> {
+    if (ref.savedNodeId) return ref.savedNodeId;
+    const nodeId = await this.tasks.createTask(ref.title, ref.sourceNodeIds[0], now);
+    await this.adapter.execute('UPDATE reflection SET saved_node_id = ? WHERE id = ?', [nodeId, ref.id]);
+    ref.savedNodeId = nodeId;
+    return nodeId;
+  }
+
+  /**
+   * Automatic task creation: a visible action item the detector is sure
+   * enough about becomes a task node, up to the daily cap.
+   */
+  private async maybeAutoCreateTask(ref: Reflection, confidence: number, now: number): Promise<void> {
+    if (ref.kind !== 'action_item' || ref.savedNodeId || !this.config.autoCreateTasks) return;
+    if (confidence < this.config.autoCreateMinConfidence) return;
+    try {
+      if ((await this.tasks.countCreatedToday(now)) >= this.config.autoCreateTasksPerDay) return;
+      await this.saveAsTask(ref, now);
+      await this.events.logEvent({ reflectionId: ref.id, type: 'save', payload: { auto: true }, now });
+    } catch {
+      // A card without its task is still useful; the user can save it by hand
+    }
+  }
+
+  /**
+   * How often each item was disliked, read from the reflection table so
+   * that undoing a skip also takes its dislike back.
+   */
+  private async loadDislikeCounts(): Promise<Map<string, number>> {
+    const rows = await this.adapter.query<{ kind: string; source_node_ids: string | null; evergreen_id: string | null }>(
+      `SELECT kind, source_node_ids, evergreen_id FROM reflection
+       WHERE status = 'skipped'
+         AND (skip_reason IS NULL OR skip_reason IN ('not_relevant', 'not_interested'))`
+    );
+    const counts = new Map<string, number>();
+    for (const r of rows) {
+      let sources: string[] = [];
+      try {
+        sources = r.source_node_ids ? JSON.parse(r.source_node_ids) : [];
+      } catch {}
+      if (!r.evergreen_id && sources.length === 0) continue;
+      const key = dislikeKey({ kind: r.kind, sourceNodeIds: sources, evergreenId: r.evergreen_id || undefined });
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    return counts;
+  }
+
+  /** Preference-weight keys a card's feedback is recorded under. */
+  private async feedbackKeys(ref: Reflection): Promise<FeedbackKeys> {
+    let kindTagKey: string | undefined;
+    if (ref.kind === 'action_item') {
+      // Learn per detection rule, so a rule that keeps missing ranks lower
+      const rule = (await this.detectFromSource(ref))?.rule;
+      kindTagKey = rule ? `kind_tag:action_item|rule:${rule}` : undefined;
+    } else if (ref.sourceNodeIds[0]) {
+      kindTagKey = `kind_tag:${ref.kind}|#idea`;
+    }
+    return {
+      kindKey: `kind:${ref.kind}`,
+      kindTagKey,
+      categoryKey: `category:${ref.category}`,
+      itemKey: ref.evergreenId ? `evergreen:${ref.evergreenId}` : undefined,
+    };
   }
 
   async explain(id: string): Promise<{ breakdown: Record<string, number>; sources: string[]; sent?: unknown }> {
