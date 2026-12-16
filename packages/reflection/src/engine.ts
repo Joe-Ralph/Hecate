@@ -256,7 +256,8 @@ export class DefaultReflectionEngine implements ReflectionEngine {
     for (let i = 0; i < Math.min(reflections.length, candidates.length); i++) {
       const ref = reflections[i];
       const cand = candidates[i];
-      if (cand.kind === 'evergreen') continue;
+      // An action item's title is the user's own words; it is never reworded
+      if (cand.kind === 'evergreen' || cand.kind === 'action_item') continue;
 
       try {
         const { result, wording } = await generateWording(cand, this.provider);
@@ -626,6 +627,7 @@ export class DefaultReflectionEngine implements ReflectionEngine {
       'pattern',
       'balance',
       'journal',
+      'action_item',
       'evergreen',
     ];
 

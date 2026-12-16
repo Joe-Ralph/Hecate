@@ -13,6 +13,7 @@ export type ReflectionKind =
   | 'pattern'
   | 'balance'
   | 'journal'
+  | 'action_item'
   | 'evergreen';
 
 export type MaturityRung = 'seed' | 'explored' | 'planned' | 'active' | 'done';
@@ -72,9 +73,11 @@ export interface Rollup {
   created_at: number;
 }
 
+export type MuteScope = 'node' | 'topic' | 'kind' | 'evergreen' | 'signature';
+
 export interface Mute {
   id: string;
-  scope: 'node' | 'topic' | 'kind' | 'evergreen';
+  scope: MuteScope;
   target_id: string;
   until: number | null;
   reason?: string;

@@ -104,10 +104,13 @@ export function selectSlotsAndReserve(
       markPicked(bestLoop);
     }
 
-    // Slot 4: evergreen or balance
-    const bestBalanceOrEvergreen = available.find(
-      (sc) => (sc.candidate.kind === 'evergreen' || sc.candidate.kind === 'balance') && canPick(sc, true)
-    );
+    // Slot 4: a thing to do found in the user's own notes when there is one,
+    // otherwise a stock evergreen or balance item
+    const bestBalanceOrEvergreen =
+      available.find((sc) => sc.candidate.kind === 'action_item' && canPick(sc, true)) ||
+      available.find(
+        (sc) => (sc.candidate.kind === 'evergreen' || sc.candidate.kind === 'balance') && canPick(sc, true)
+      );
     if (bestBalanceOrEvergreen) {
       markPicked(bestBalanceOrEvergreen);
     }

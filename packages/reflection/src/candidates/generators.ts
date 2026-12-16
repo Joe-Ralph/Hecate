@@ -7,6 +7,7 @@ import { computeBalanceGaps, inferCategoryFromTags } from '../signals/balance';
 import { computeTopicTrends } from '../signals/topics';
 import { getUserContext } from '../signals/context';
 import { isUnrevisited } from '../signals/revisit';
+import { generateActionItemCandidates } from './actionItems';
 import { EVERGREEN_LIBRARY, filterEvergreenLibrary, getTimeOfDay } from '../evergreen/library';
 
 export class CandidateGenerator {
@@ -260,7 +261,10 @@ export class CandidateGenerator {
       });
     }
 
-    // 11. evergreen: Library items
+    // 11. action_item: things to do written inside ordinary notes
+    candidates.push(...(await generateActionItemCandidates(this.adapter, this.config, now)));
+
+    // 12. evergreen: Library items
     const availableEvergreen = filterEvergreenLibrary(EVERGREEN_LIBRARY, { now });
     for (const eg of availableEvergreen.slice(0, 10)) {
       candidates.push({

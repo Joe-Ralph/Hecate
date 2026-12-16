@@ -7,6 +7,10 @@ export interface ScoreContext {
   mutedTopicIds: Set<string>;
   mutedKinds: Set<string>;
   mutedEvergreenIds: Set<string>;
+  /** Task wordings (see actionSignature) the user never wants to see again. */
+  mutedSignatures?: Set<string>;
+  /** Times each item was disliked, keyed by dislikeKey(). */
+  dislikeCounts?: Map<string, number>;
   snoozedSourceIds: Map<string, number>; // sourceNodeId -> snoozedUntil
   shownTitlesLast14Days: string[];
   shownKindSourcesLast7Days: Set<string>; // `${kind}:${sourceNodeId}`
@@ -19,6 +23,15 @@ export interface ScoredCandidate {
   candidate: Candidate;
   score: number;
   breakdown: Record<string, number>;
+}
+
+/** Each dislike of an item multiplies its score by this. */
+export const DISLIKE_FACTOR = 0.55;
+
+/** The key dislikes are counted under: the evergreen item, or kind + first source note. */
+export function dislikeKey(item: { kind: string; sourceNodeIds: string[]; evergreenId?: string }): string {
+  if (item.evergreenId) return `evergreen:${item.evergreenId}`;
+  return `${item.kind}:${item.sourceNodeIds[0] || ''}`;
 }
 
 function tokenSimilarity(a: string, b: string): number {
@@ -46,6 +59,10 @@ export function computeCandidateScore(
   }
 
   if (candidate.evergreenId && ctx.mutedEvergreenIds.has(candidate.evergreenId)) {
+    return null;
+  }
+
+  if (candidate.facts?.signature && ctx.mutedSignatures?.has(candidate.facts.signature)) {
     return null;
   }
 
@@ -129,14 +146,19 @@ export function computeCandidateScore(
     timeFit = 0.3;
   }
 
-  // 8. Total Score
+  // 8. Dislikes: every earlier dislike of this very item cuts its score
+  const dislikes = ctx.dislikeCounts?.get(dislikeKey(candidate)) || 0;
+  const dislikePenalty = Math.pow(DISLIKE_FACTOR, dislikes);
+
+  // 9. Total Score
   const score =
-    0.3 * maturityGap +
-    0.2 * staleness +
-    0.2 * affinity +
-    0.1 * importance +
-    0.1 * novelty +
-    0.1 * timeFit;
+    (0.3 * maturityGap +
+      0.2 * staleness +
+      0.2 * affinity +
+      0.1 * importance +
+      0.1 * novelty +
+      0.1 * timeFit) *
+    dislikePenalty;
 
   const breakdown: Record<string, number> = {
     maturityGap,
@@ -146,6 +168,7 @@ export function computeCandidateScore(
     novelty,
     timeFit,
   };
+  if (dislikes > 0) breakdown.dislikePenalty = dislikePenalty;
 
   return {
     candidate,

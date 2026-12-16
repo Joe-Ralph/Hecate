@@ -117,6 +117,31 @@ export function generateTemplateWording(candidate: Candidate): WordingResult {
       };
     }
 
+    case 'action_item': {
+      const excerpt = String(f.excerpt || '').trim();
+      const quoted = excerpt ? ` “${excerpt}”` : '';
+      if (f.rule === 'question') {
+        return {
+          title: titleText,
+          rationale: `You asked this in a note:${quoted || ' an open question.'}`,
+          steps: [
+            'Write down what you already know',
+            'Look it up, or ask someone who knows',
+            'Note the answer under the question',
+          ],
+          durationMin: n,
+        };
+      }
+      return {
+        title: titleText,
+        rationale: excerpt
+          ? `${f.hasDeadline ? 'Time-bound, from your note:' : 'From your note:'}${quoted}`
+          : 'Something to do that you wrote down in a note.',
+        steps: ['Open the note it came from', 'Do it now, or decide when you will', 'Tick the task off when it is done'],
+        durationMin: n,
+      };
+    }
+
     case 'evergreen':
     default: {
       return {

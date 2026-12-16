@@ -1,12 +1,12 @@
 import { StorageAdapter } from '@hecate/storage';
 import { generateUlid } from '@hecate/core';
-import { Mute } from '../types';
+import { Mute, MuteScope } from '../types';
 
 export class MuteManager {
   constructor(private adapter: StorageAdapter) {}
 
   async addMute(params: {
-    scope: 'node' | 'topic' | 'kind' | 'evergreen';
+    scope: MuteScope;
     targetId: string;
     until: number | null;
     reason?: string;

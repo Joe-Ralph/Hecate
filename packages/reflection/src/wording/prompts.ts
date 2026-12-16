@@ -13,7 +13,7 @@ export async function generateWording(
   } = {}
 ): Promise<{ result: WordingResult; wording: 'template' | 'llm' }> {
   // If no provider or evergreen, use template
-  if (!provider || candidate.kind === 'evergreen') {
+  if (!provider || candidate.kind === 'evergreen' || candidate.kind === 'action_item') {
     return {
       result: generateTemplateWording(candidate),
       wording: 'template',
