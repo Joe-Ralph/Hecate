@@ -8,12 +8,13 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@hecate/ai": "workspace:*",
     "@hecate/core": "workspace:*",
     "@hecate/storage": "workspace:*",
-    "@hecate/ai": "workspace:*",
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@huggingface/transformers": "4.3.2",
     "vitest": "^2.1.0"
   }
 }

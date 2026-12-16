@@ -113,3 +113,44 @@ export function agglomerativeCluster(vectors: Float32Array[], opts: ClusterOptio
     return renumber.get(c)!;
   });
 }
+
+/**
+ * Spherical k-means with fixed seeding (no randomness): the first centre
+ * is the vector nearest the overall mean, each further centre the vector
+ * least similar to the centres chosen so far. Returns a cluster number
+ * per input, numbered by first appearance.
+ */
+export function kMeansCluster(vectors: Float32Array[], k: number, maxIterations = 50): number[] {
+  const n = vectors.length;
+  if (n === 0) return [];
+  k = Math.max(1, Math.min(k, n));
+
+  const mean = centroid(vectors);
+  const seeds = [nearestCentroid(mean, vectors).index];
+  const closest = vectors.map((v) => cosine(v, vectors[seeds[0]]));
+  while (seeds.length < k) {
+    let pick = -1;
+    for (let i = 0; i < n; i++) if (!seeds.includes(i) && (pick < 0 || closest[i] < closest[pick])) pick = i;
+    seeds.push(pick);
+    for (let i = 0; i < n; i++) closest[i] = Math.max(closest[i], cosine(vectors[i], vectors[pick]));
+  }
+
+  let centres = seeds.map((s) => vectors[s]);
+  let assignment = new Array<number>(n).fill(-1);
+  for (let iter = 0; iter < maxIterations; iter++) {
+    const next = vectors.map((v) => nearestCentroid(v, centres).index);
+    const changed = next.some((c, i) => c !== assignment[i]);
+    assignment = next;
+    if (!changed) break;
+    centres = centres.map((old, c) => {
+      const members = vectors.filter((_, i) => assignment[i] === c);
+      return members.length > 0 ? centroid(members) : old;
+    });
+  }
+
+  const renumber = new Map<number, number>();
+  return assignment.map((c) => {
+    if (!renumber.has(c)) renumber.set(c, renumber.size);
+    return renumber.get(c)!;
+  });
+}

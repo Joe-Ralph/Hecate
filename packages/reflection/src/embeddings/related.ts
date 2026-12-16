@@ -13,7 +13,7 @@ import type { StoredEmbedding } from './store';
  * over the shared evaluation set with all-MiniLM-L6-v2 (see
  * docs/local-model-evaluation.md); it is specific to that model.
  */
-export const RELATED_THRESHOLD = 0.5;
+export const RELATED_THRESHOLD = 0.45;
 
 export interface RelatedOptions {
   threshold?: number;

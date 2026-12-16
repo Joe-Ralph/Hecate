@@ -9,6 +9,7 @@ import {
   centroid,
   nearestCentroid,
   agglomerativeCluster,
+  kMeansCluster,
   encodeVector,
   decodeVector,
   textHash,
@@ -78,6 +79,18 @@ describe('vector helpers', () => {
     expect(new Set(byK).size).toBe(3);
     expect(new Set(agglomerativeCluster(vecs, { minSimilarity: 0.99 })).size).toBe(5);
     expect(agglomerativeCluster([])).toEqual([]);
+  });
+
+  it('runs k-means with fixed seeding to the same answer every time', () => {
+    const texts = ['flights hotel Lisbon', 'Lisbon flights airport', 'garden plants soil', 'plants garden seeds', 'tax invoice accountant'];
+    const vecs = texts.map((t) => fake.embedOne(t));
+    const a = kMeansCluster(vecs, 3);
+    expect(a).toEqual(kMeansCluster(vecs, 3));
+    expect(a[0]).toBe(a[1]);
+    expect(a[2]).toBe(a[3]);
+    expect(new Set(a).size).toBe(3);
+    expect(kMeansCluster(vecs, 99)).toHaveLength(5);
+    expect(kMeansCluster([], 3)).toEqual([]);
   });
 });
 
@@ -223,7 +236,7 @@ describe('features built on embeddings', () => {
     ];
     const themes = clusterThemes(
       texts.map((text, i) => ({ id: `n${i}`, text, vec: fake.embedOne(text) })),
-      { k: 2 }
+      { k: 2, minSize: 2 }
     );
     expect(themes).toHaveLength(2);
     expect(themes[0].nodeIds.sort()).toEqual(['n0', 'n1', 'n2']);

@@ -4,9 +4,11 @@ import { dot } from './math';
 
 /**
  * Cosine at or above which two task texts count as the same task
- * (all-MiniLM-L6-v2; see docs/local-model-evaluation.md for the sweep).
+ * (all-MiniLM-L6-v2; see docs/local-model-evaluation.md for the sweep). Set
+ * high on purpose: wrongly merging two tasks hides one of them, which is
+ * worse than showing the same task twice.
  */
-export const DUPLICATE_THRESHOLD = 0.7;
+export const DUPLICATE_THRESHOLD = 0.75;
 
 /**
  * Single-link grouping: items joined by any chain of pairs at or above

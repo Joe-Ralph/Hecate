@@ -53,7 +53,7 @@ export function clusterThemes(items: ThemeInput[], opts: ThemeOptions = {}): The
 
   const themes: Theme[] = [];
   for (const members of groups.values()) {
-    if (members.length < (opts.minSize ?? 2)) continue;
+    if (members.length < (opts.minSize ?? 3)) continue;
     const centre = centroid(members.map((m) => m.vec));
     const ordered = members
       .map((m) => ({ m, s: dot(m.vec, centre) }))
