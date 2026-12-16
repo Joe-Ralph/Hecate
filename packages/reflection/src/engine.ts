@@ -773,7 +773,8 @@ export class DefaultReflectionEngine implements ReflectionEngine {
     if (period === 'day') {
       await this.rollupBuilder.buildDailyRollup();
     } else if (period === 'week') {
-      await this.rollupBuilder.buildWeeklyRollup(this.provider);
+      // AI rewording only when the user enabled it; otherwise fully static
+      await this.rollupBuilder.buildWeeklyRollup(this.config.aiEnabled ? this.provider : undefined);
     }
     return this.rollupBuilder.getRollups(period);
   }
