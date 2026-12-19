@@ -607,6 +607,22 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
 
   const isCollapsed = Boolean(node.collapsed);
   const isDone = Boolean(node.done_at);
+
+  // Due date shown at the end of the row (Console-style task rows)
+  const dueInfo = (() => {
+    const f = fields.find((x) => x.type === 'date' && /due/i.test(x.name) && x.valueNode.content);
+    if (!f) return null;
+    const raw = f.valueNode.content.trim();
+    const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T00:00:00` : raw);
+    if (Number.isNaN(d.getTime())) return { label: raw, full: raw, overdue: false };
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    return {
+      label: d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }).toLowerCase(),
+      full: d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }),
+      overdue: d.getTime() < startOfToday.getTime(),
+    };
+  })();
   const isSelected = store.selectedNodeIds.includes(node.id);
   const [dropZone, setDropZone] = useState<'before' | 'after' | 'into' | null>(null);
   const [commandMenuOpen, setCommandMenuOpen] = useState(false);
@@ -713,8 +729,8 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
         }}
         onDragLeave={() => setDropZone(null)}
         onDrop={handleDrop}
-        className={`flex items-start py-1 px-2 rounded-[8px] hover:bg-[var(--bg-hover)] transition-colors duration-120 ${
-          isFocused ? 'bg-[var(--bg-hover)] ring-1 ring-[var(--accent)]/40' : ''
+        className={`flex items-start py-1 px-2 rounded-[6px] hover:bg-[var(--bg-hover)] transition-colors duration-120 ${
+          isFocused ? 'bg-[var(--bg-hover)] shadow-[inset_2px_0_0_var(--accent)]' : ''
         } ${isSelected ? 'bg-[var(--bg-accent-soft)] ring-1 ring-[var(--accent)]/60' : ''} ${
           dropZone === 'before'
             ? 'border-t-2 border-[var(--accent)]'
@@ -761,6 +777,8 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
 
         {/* Content Body: 16px / 26px for root, 15px / 24px for child notes */}
         <div className="flex-1 min-w-0 relative">
+          <div className="flex items-start gap-3">
+          <div className="flex-1 min-w-0">
           {isFocused ? (
             <div className="tiptap-editor text-[var(--text-primary)] relative">
               <EditorContent editor={editor} />
@@ -768,7 +786,7 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
               {/* Inline Supertag Autocomplete Dropdown */}
               {hashState.active && (
                 <div
-                  className="absolute z-50 left-0 top-full mt-1 w-64 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.5)] font-sans text-[var(--text-primary)] select-none animate-in fade-in zoom-in-95 duration-100"
+                  className="absolute z-50 left-0 top-full mt-1 w-64 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[var(--shadow-float)] font-sans text-[var(--text-primary)] select-none animate-in fade-in zoom-in-95 duration-100"
                   onMouseDown={(e) => e.preventDefault()}
                 >
                   <div className="px-2 py-1 text-[10px] font-mono text-[var(--text-faint)] uppercase tracking-wider border-b border-[var(--border-subtle)] mb-1 flex items-center justify-between">
@@ -839,7 +857,7 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
               {/* Inline Reference [[ Autocomplete Dropdown */}
               {bracketState.active && (
                 <div
-                  className="absolute z-50 left-0 top-full mt-1 w-72 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.5)] font-sans text-[var(--text-primary)] select-none animate-in fade-in zoom-in-95 duration-100"
+                  className="absolute z-50 left-0 top-full mt-1 w-72 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[var(--shadow-float)] font-sans text-[var(--text-primary)] select-none animate-in fade-in zoom-in-95 duration-100"
                   onMouseDown={(e) => e.preventDefault()}
                 >
                   <div className="px-2 py-1 text-[10px] font-mono text-[var(--text-faint)] uppercase tracking-wider border-b border-[var(--border-subtle)] mb-1 flex items-center justify-between">
@@ -937,9 +955,11 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
             </div>
           )}
 
-          {/* Supertag Chips */}
-          {tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mt-1">
+          </div>
+
+          {/* Row meta, Console style: supertags and due date on the right */}
+          {(tags.length > 0 || dueInfo) && (
+            <div className="flex items-center gap-1.5 shrink-0 pt-[3px]">
               {tags.map((t) => (
                 <TagChip
                   key={t.id}
@@ -951,8 +971,19 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
                   onRemove={(tid) => store.removeTag(node.id, tid)}
                 />
               ))}
+              {dueInfo && (
+                <span
+                  title={`Due ${dueInfo.full}`}
+                  className={`font-mono text-[11px] whitespace-nowrap ${
+                    dueInfo.overdue && !isDone ? 'text-[var(--red)]' : 'text-[var(--text-muted)]'
+                  }`}
+                >
+                  {dueInfo.label}
+                </span>
+              )}
             </div>
           )}
+          </div>
 
           {/* Field Pills + Add Field Button (collapsed: pinned fields only, REQ-4.3) */}
           {(fields.length > 0 || tags.length > 0) && (
@@ -1095,7 +1126,7 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
             </button>
 
             {commandMenuOpen && (
-              <div className="absolute right-0 top-full mt-1 z-50 w-56 max-h-72 overflow-y-auto bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.5)] space-y-0.5 animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute right-0 top-full mt-1 z-50 w-56 max-h-72 overflow-y-auto bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[var(--shadow-float)] space-y-0.5 animate-in fade-in zoom-in-95 duration-100">
                 <div className="px-2.5 py-1 text-[10px] font-mono text-[var(--text-faint)] uppercase tracking-wider border-b border-[var(--border-subtle)] mb-1">
                   Commands
                 </div>

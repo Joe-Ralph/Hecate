@@ -130,7 +130,7 @@ export const ExplainModal: React.FC<ExplainModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 bg-[var(--bg-hover)] hover:bg-[#2c2925] text-[var(--text-primary)] rounded-[6px] text-[12px] font-mono cursor-pointer transition-colors"
+            className="px-3 py-1.5 bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-[var(--text-primary)] rounded-[6px] text-[12px] font-mono cursor-pointer transition-colors"
           >
             Close
           </button>

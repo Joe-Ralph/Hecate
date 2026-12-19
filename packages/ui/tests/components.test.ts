@@ -1,51 +1,35 @@
 import { describe, it, expect } from 'vitest';
-import { COLORS, RADII, LAYOUT, TYPOGRAPHY } from '../src/tokens';
+import { COLORS, LIGHT_COLORS, RADII, LAYOUT, TYPOGRAPHY } from '../src/tokens';
 
-describe('Hecate UI Design System Invariants (Quiet, Warm, Dark)', () => {
-  it('Warm dark color tokens are defined strictly per Section 2.1', () => {
-    expect(COLORS.bg).toBe('#121110');
-    expect(COLORS.bgSide).toBe('#161513');
-    expect(COLORS.surface).toBe('#1c1a18');
-    expect(COLORS.surface2).toBe('#1a1917');
-    expect(COLORS.hover).toBe('#181614');
-    expect(COLORS.hoverNav).toBe('#1f1d1a');
-    expect(COLORS.active).toBe('#24211e');
-    expect(COLORS.active2).toBe('#2a2723');
-    expect(COLORS.border).toBe('#2a2825');
-    expect(COLORS.borderStrong).toBe('#34312d');
-
-    expect(COLORS.text).toBe('#ece8e1');
-    expect(COLORS.text2).toBe('#d8d2c8');
-    expect(COLORS.text3).toBe('#c9c3b9');
-    expect(COLORS.muted).toBe('#9a948a');
-    expect(COLORS.faint).toBe('#8a847a');
-
-    expect(COLORS.accent).toBe('#c4b2ff');
-    expect(COLORS.accentBg).toBe('#1b1726');
-    expect(COLORS.accentBorder).toBe('#4a3f6e');
-    expect(COLORS.success).toBe('#8fd18b');
-    expect(COLORS.successBg).toBe('#1e2a1e');
+describe('Hecate UI Design System Invariants (Panels light, Console dark)', () => {
+  it('Console dark tokens use graphite surfaces and one amber accent', () => {
+    expect(COLORS.bg).toBe('#0b0c0c');
+    expect(COLORS.bgPanel).toBe('#141615');
+    expect(COLORS.border).toBe('#2a2d2b');
+    expect(COLORS.text).toBe('#e7e5df');
+    expect(COLORS.muted).toBe('#8c8981');
+    expect(COLORS.accent).toBe('#f0a23b');
+    expect(COLORS.success).toBe('#7fc48a');
   });
 
-  it('Supertag palette matches Section 2.1', () => {
-    expect(COLORS.supertags.task.text).toBe('#8fd18b');
-    expect(COLORS.supertags.task.bg).toBe('#1e2a1e');
-    expect(COLORS.supertags.book.text).toBe('#e8b86a');
-    expect(COLORS.supertags.book.bg).toBe('#2c2418');
-    expect(COLORS.supertags.person.text).toBe('#8cc4f0');
-    expect(COLORS.supertags.person.bg).toBe('#1d2630');
+  it('Panels light tokens use a cool grey desk, white panels and a teal accent', () => {
+    expect(LIGHT_COLORS.bg).toBe('#e9ecee');
+    expect(LIGHT_COLORS.bgPanel).toBe('#ffffff');
+    expect(LIGHT_COLORS.accent).toBe('#0b5f6b');
   });
 
-  it('Radii scale matches Section 2.3 strictly', () => {
-    expect(RADII.checkbox).toBe(5);
-    expect(RADII.chip).toBe(6);
-    expect(RADII.field).toBe(6);
-    expect(RADII.nav).toBe(8);
-    expect(RADII.row).toBe(8);
-    expect(RADII.button).toBe(10);
-    expect(RADII.input).toBe(10);
+  it('Supertag colours follow the active theme', () => {
+    expect(COLORS.supertags.task.text).toBe('var(--tag-task-text)');
+    expect(COLORS.supertags.book.bg).toBe('var(--tag-book-bg)');
+    expect(COLORS.supertags.person.text).toBe('var(--tag-person-text)');
+  });
+
+  it('Radii scale is tight and consistent', () => {
+    expect(RADII.checkbox).toBe(4);
+    expect(RADII.chip).toBe(4);
+    expect(RADII.row).toBe(6);
+    expect(RADII.button).toBe(6);
     expect(RADII.card).toBe(10);
-    expect(RADII.featuredCard).toBe(14);
   });
 
   it('Layout constants match Section 2.3 strictly', () => {

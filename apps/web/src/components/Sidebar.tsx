@@ -55,7 +55,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // 56px Collapsed Strip (Section 3.1 & 3.2)
   if (collapsed) {
     return (
-      <aside className="w-14 min-w-14 bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] flex flex-col items-center py-4 justify-between select-none z-20 shrink-0">
+      <aside className="w-14 min-w-14 bg-[var(--bg-app)] flex flex-col items-center py-4 justify-between select-none z-20 shrink-0">
         <div className="flex flex-col items-center space-y-4">
           {/* Logo / Expand */}
           <button
@@ -79,7 +79,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               title="Today (Alt+T)"
               className={`w-9 h-9 rounded-[8px] flex items-center justify-center cursor-pointer transition-colors ${
                 activeNav === 'home' || activeNav === 'today'
-                  ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+                  ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold shadow-[0_0_0_1px_var(--border-subtle)]'
                   : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -103,7 +103,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               title="Library (G then L)"
               className={`w-9 h-9 rounded-[8px] flex items-center justify-center cursor-pointer transition-colors ${
                 activeNav === 'library'
-                  ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+                  ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold shadow-[0_0_0_1px_var(--border-subtle)]'
                   : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -117,7 +117,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               title="Calendar (G then C)"
               className={`w-9 h-9 rounded-[8px] flex items-center justify-center cursor-pointer transition-colors ${
                 activeNav === 'calendar'
-                  ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+                  ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold shadow-[0_0_0_1px_var(--border-subtle)]'
                   : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -131,7 +131,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               title="Graph (G then G)"
               className={`w-9 h-9 rounded-[8px] flex items-center justify-center cursor-pointer transition-colors ${
                 activeNav === 'graph'
-                  ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+                  ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold shadow-[0_0_0_1px_var(--border-subtle)]'
                   : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -145,7 +145,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               title="Reflections"
               className={`w-9 h-9 rounded-[8px] flex items-center justify-center relative cursor-pointer transition-colors ${
                 activeNav === 'reflections'
-                  ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+                  ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold shadow-[0_0_0_1px_var(--border-subtle)]'
                   : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -183,7 +183,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   // 232px Full Sidebar (Section 3.1 & 3.2)
   return (
-    <aside className="w-[232px] min-w-[232px] bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] flex flex-col justify-between py-4 px-3 font-sans select-none z-20 shrink-0">
+    <aside className="w-[232px] min-w-[232px] bg-[var(--bg-app)] flex flex-col justify-between py-4 px-3 font-sans select-none z-20 shrink-0">
       <div className="space-y-4">
         {/* Top Logo & App Title */}
         <div className="flex items-center justify-between px-1">
@@ -195,8 +195,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }}
             className="flex items-center space-x-2.5 cursor-pointer group"
           >
-            <div className="w-3.5 h-3.5 rounded-[4px] bg-[var(--accent)] group-hover:scale-105 transition-transform" />
-            <span className="font-semibold text-[14px] tracking-wide text-[var(--text-primary)]">
+            <div className="w-[22px] h-[22px] rounded-[6px] bg-[var(--text-primary)] text-[var(--bg-app)] flex items-center justify-center text-[12px] font-bold">
+              H
+            </div>
+            <span className="font-semibold text-[14px] text-[var(--text-primary)]">
               Hecate
             </span>
           </button>
@@ -212,21 +214,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         </div>
 
-        {/* Command Button ("Search or run command") - looks like input */}
-        <button
-          type="button"
-          onClick={() => store.setOmnibarOpen(true)}
-          className="w-full h-9 px-3 flex items-center justify-between bg-[var(--bg-raised)] border border-[var(--border-strong)] hover:border-[var(--border-accent)] rounded-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] text-[13px] cursor-pointer transition-colors"
-        >
-          <div className="flex items-center space-x-2 truncate">
-            <Search className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={2} />
-            <span className="truncate">Search or run…</span>
-          </div>
-          <kbd className="font-mono text-[11px] text-[var(--text-faint)] bg-[var(--bg-surface)] px-1.5 py-0.5 rounded-[4px] border border-[var(--border-subtle)]">
-            ⌘K
-          </kbd>
-        </button>
-
         {/* Primary Nav List */}
         <nav className="space-y-1">
           <button
@@ -235,9 +222,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               store.jumpToToday();
               onSelectNav('today');
             }}
-            className={`w-full h-8 px-2.5 rounded-[8px] flex items-center justify-between text-[13px] font-medium cursor-pointer transition-colors ${
+            className={`w-full h-8 px-2.5 rounded-[6px] flex items-center justify-between text-[13px] font-medium cursor-pointer transition-colors ${
               activeNav === 'home' || activeNav === 'today'
-                ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+                ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold shadow-[0_0_0_1px_var(--border-subtle)]'
                 : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -251,9 +238,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() => onSelectNav('library')}
-            className={`w-full h-8 px-2.5 rounded-[8px] flex items-center justify-between text-[13px] font-medium cursor-pointer transition-colors ${
+            className={`w-full h-8 px-2.5 rounded-[6px] flex items-center justify-between text-[13px] font-medium cursor-pointer transition-colors ${
               activeNav === 'library'
-                ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+                ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold shadow-[0_0_0_1px_var(--border-subtle)]'
                 : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -266,9 +253,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() => onSelectNav('calendar')}
-            className={`w-full h-8 px-2.5 rounded-[8px] flex items-center justify-between text-[13px] font-medium cursor-pointer transition-colors ${
+            className={`w-full h-8 px-2.5 rounded-[6px] flex items-center justify-between text-[13px] font-medium cursor-pointer transition-colors ${
               activeNav === 'calendar'
-                ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+                ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold shadow-[0_0_0_1px_var(--border-subtle)]'
                 : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -282,9 +269,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() => onSelectNav('graph')}
-            className={`w-full h-8 px-2.5 rounded-[8px] flex items-center justify-between text-[13px] font-medium cursor-pointer transition-colors ${
+            className={`w-full h-8 px-2.5 rounded-[6px] flex items-center justify-between text-[13px] font-medium cursor-pointer transition-colors ${
               activeNav === 'graph'
-                ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+                ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold shadow-[0_0_0_1px_var(--border-subtle)]'
                 : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -298,9 +285,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() => onSelectNav('reflections')}
-            className={`w-full h-8 px-2.5 rounded-[8px] flex items-center justify-between text-[13px] font-medium cursor-pointer transition-colors ${
+            className={`w-full h-8 px-2.5 rounded-[6px] flex items-center justify-between text-[13px] font-medium cursor-pointer transition-colors ${
               activeNav === 'reflections'
-                ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+                ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold shadow-[0_0_0_1px_var(--border-subtle)]'
                 : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -405,7 +392,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onClick={() => onSelectNav('trash')}
           className={`w-full h-8 px-2.5 rounded-[8px] flex items-center space-x-2.5 text-[13px] font-medium cursor-pointer transition-colors ${
             activeNav === 'trash'
-              ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+              ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold shadow-[0_0_0_1px_var(--border-subtle)]'
               : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
           }`}
         >
@@ -430,7 +417,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onClick={() => onSelectNav('settings')}
           className={`w-full h-8 px-2.5 rounded-[8px] flex items-center space-x-2.5 text-[13px] font-medium cursor-pointer transition-colors ${
             activeNav === 'settings'
-              ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+              ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold shadow-[0_0_0_1px_var(--border-subtle)]'
               : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
           }`}
         >

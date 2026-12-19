@@ -161,7 +161,7 @@ export const CoachRail: React.FC<CoachRailProps> = ({
           <button
             type="button"
             onClick={() => setHideUntilTomorrow(false)}
-            className="px-3 py-1.5 bg-[var(--bg-hover)] hover:bg-[#2c2925] text-[var(--text-primary)] rounded-[6px] text-[12px] font-mono cursor-pointer transition-colors"
+            className="px-3 py-1.5 bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-[var(--text-primary)] rounded-[6px] text-[12px] font-mono cursor-pointer transition-colors"
           >
             Resume coach
           </button>
@@ -221,7 +221,7 @@ export const CoachRail: React.FC<CoachRailProps> = ({
 
           {/* 3-skips prompt (Section 11) */}
           {consecutiveSkips >= 3 && (
-            <div className="p-3 bg-[#1e1b18] border border-[var(--gold)]/40 rounded-[10px] space-y-2 text-[var(--text-primary)]">
+            <div className="p-3 bg-[var(--bg-raised)] border border-[var(--gold)]/40 rounded-[10px] space-y-2 text-[var(--text-primary)]">
               <div className="text-[12px] font-medium text-[var(--gold)]">
                 Want to skip the rest today?
               </div>
@@ -232,7 +232,7 @@ export const CoachRail: React.FC<CoachRailProps> = ({
                 <button
                   type="button"
                   onClick={() => setHideUntilTomorrow(true)}
-                  className="px-2.5 py-1 bg-[#2a2620] hover:bg-[#342f27] text-[11px] font-mono rounded text-[var(--text-primary)] cursor-pointer"
+                  className="px-2.5 py-1 bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-[11px] font-mono rounded text-[var(--text-primary)] cursor-pointer"
                 >
                   Yes, pause today
                 </button>
@@ -242,7 +242,7 @@ export const CoachRail: React.FC<CoachRailProps> = ({
                     setEvergreenOnly(true);
                     setConsecutiveSkips(0);
                   }}
-                  className="px-2.5 py-1 bg-[var(--bg-hover)] hover:bg-[#2c2925] text-[11px] font-mono rounded text-[var(--accent)] cursor-pointer"
+                  className="px-2.5 py-1 bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] text-[11px] font-mono rounded text-[var(--accent)] cursor-pointer"
                 >
                   Simple habits only
                 </button>
@@ -348,7 +348,7 @@ export const CoachRail: React.FC<CoachRailProps> = ({
 
       {/* Undo Toast (5 s per Section 15) */}
       {undoToast && (
-        <div className="fixed bottom-6 right-96 z-50 bg-[#1e1b18] border border-[var(--border-strong)] text-[var(--text-primary)] px-4 py-2.5 rounded-[10px] shadow-2xl flex items-center gap-3 animate-in slide-in-from-bottom-2 duration-150 font-sans">
+        <div className="fixed bottom-6 right-96 z-50 bg-[var(--bg-raised)] border border-[var(--border-strong)] text-[var(--text-primary)] px-4 py-2.5 rounded-[10px] shadow-2xl flex items-center gap-3 animate-in slide-in-from-bottom-2 duration-150 font-sans">
           <span className="text-[12px] text-[var(--text-tertiary)]">Reflection skipped</span>
           <button
             type="button"

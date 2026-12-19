@@ -45,7 +45,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({
         className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center transition-colors duration-120 ${
           checked
             ? 'bg-[var(--green)] border border-[var(--green)]'
-            : 'border-[1.5px] border-[#6f695f] hover:border-[var(--green)] bg-transparent'
+            : 'border-[1.5px] border-[var(--text-faint)] hover:border-[var(--green)] bg-transparent'
         }`}
       >
         {checked && (

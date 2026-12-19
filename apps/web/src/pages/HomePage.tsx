@@ -4,6 +4,7 @@ import { NodeRecord } from '@hecate/core';
 import { CaptureBar } from '@hecate/ui';
 import { useWorkspaceStore } from '../store/workspaceStore';
 import { OutlinerNode } from '../components/OutlinerNode';
+import { getISOWeek, getISOWeekYear } from 'date-fns';
 
 export interface HomePageProps {
   onOpenNodePicker?: (nodeId: string) => void;
@@ -81,14 +82,14 @@ export const HomePage: React.FC<HomePageProps> = ({
   });
 
   return (
-    <div className="flex-1 overflow-y-auto px-8 py-6 font-sans text-[var(--text-primary)]">
+    <div className="flex-1 overflow-y-auto px-7 py-6 font-sans text-[var(--text-primary)]">
       <div className="max-w-[760px] mx-auto space-y-6">
         {/* 3.4 Page Header (Date / Title) */}
-        <div className="pb-4 border-b border-[var(--border-subtle)]">
-          <div className="text-[11px] font-mono uppercase tracking-[0.08em] text-[var(--text-muted)] mb-1 font-medium">
-            {weekdayName}
+        <div className="pb-2">
+          <div className="text-[11px] font-mono text-[var(--text-muted)] mb-1.5">
+            Calendar / {getISOWeekYear(today)} / Week {getISOWeek(today)}
           </div>
-          <h1 className="text-[34px] font-semibold leading-[40px] tracking-[-0.01em] text-[var(--text-primary)] flex items-center space-x-2">
+          <h1 className="text-[28px] font-bold leading-[36px] tracking-[-0.02em] text-[var(--text-primary)] flex items-center space-x-2">
             <span>{todayNode?.content || formattedDate}</span>
           </h1>
 

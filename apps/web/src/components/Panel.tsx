@@ -238,9 +238,9 @@ export const Panel: React.FC<PanelProps> = ({
   };
 
   return (
-    <div className="flex-1 min-w-0 h-full flex flex-col bg-[var(--bg-app)] border-r border-[var(--border-subtle)] last:border-r-0 font-sans overflow-hidden">
+    <div className="flex-1 min-w-0 h-full flex flex-col bg-[var(--bg-panel)] rounded-[10px] border border-[var(--border-subtle)] font-sans overflow-hidden">
       {/* 56px Top Bar (Section 3.3) */}
-      <div className="h-14 px-6 border-b border-[var(--border-subtle)] bg-[var(--bg-app)] flex items-center justify-between select-none shrink-0">
+      <div className="h-12 px-5 border-b border-[var(--border-subtle)] flex items-center justify-between select-none shrink-0">
         {/* Breadcrumb Trail */}
         <div className="flex items-center space-x-2 text-[13px] truncate">
           <button
@@ -323,11 +323,11 @@ export const Panel: React.FC<PanelProps> = ({
       </div>
 
       {/* Main Content Area: max-width 760px with 32px side padding */}
-      <div className="flex-1 overflow-y-auto px-8 py-6">
+      <div className="flex-1 overflow-y-auto px-7 py-6">
         <div className="max-w-[760px] mx-auto space-y-6">
           {/* Page Title */}
-          <div className="pb-4 border-b border-[var(--border-subtle)]">
-            <h1 className="text-[34px] font-semibold leading-[40px] tracking-[-0.01em] text-[var(--text-primary)] flex items-center space-x-2.5">
+          <div className="pb-2">
+            <h1 className="text-[28px] font-bold leading-[36px] tracking-[-0.02em] text-[var(--text-primary)] flex items-center space-x-2.5">
               {rootNode?.kind === 'tagDef' ? (
                 <>
                   <span

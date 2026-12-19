@@ -36,12 +36,12 @@ export const Bullet: React.FC<BulletProps> = ({
       className={`w-5 h-5 flex items-center justify-center cursor-pointer select-none group shrink-0 ${className}`}
     >
       <div
-        className={`w-[6px] h-[6px] rounded-full transition-all duration-120 ${
+        className={`rounded-full transition-all duration-120 ${
           hasChildren
             ? isCollapsed
-              ? 'bg-[var(--text-primary)] ring-2 ring-[var(--accent)]/40'
-              : 'bg-[var(--text-secondary)] group-hover:bg-[var(--accent)]'
-            : 'bg-[var(--text-faint)] group-hover:bg-[var(--text-primary)]'
+              ? 'w-[7px] h-[7px] bg-[var(--text-muted)] ring-[4px] ring-[var(--bg-active)] group-hover:bg-[var(--accent)]'
+              : 'w-[9px] h-[9px] border-2 border-[var(--text-muted)] group-hover:border-[var(--accent)]'
+            : 'w-[6px] h-[6px] bg-[var(--text-faint)] group-hover:bg-[var(--accent)]'
         }`}
       />
     </div>

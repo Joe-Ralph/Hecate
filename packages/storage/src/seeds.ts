@@ -183,7 +183,7 @@ export async function seedStarterWorkspace(adapter: StorageAdapter): Promise<voi
     [
       'general',
       JSON.stringify({
-        theme: 'dark',
+        theme: 'light',
       }),
     ]
   );

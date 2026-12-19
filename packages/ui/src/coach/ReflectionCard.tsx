@@ -62,8 +62,8 @@ export const ReflectionCard: React.FC<ReflectionCardProps> = ({
 
   return (
     <div
-      className={`group relative bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[#3e3a35] transition-all duration-150 font-sans text-[var(--text-primary)] rounded-[10px] ${
-        isFeatured ? 'p-5 shadow-lg border-[#3e3a35]/60' : 'p-3.5'
+      className={`group relative bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-all duration-150 font-sans text-[var(--text-primary)] rounded-[10px] ${
+        isFeatured ? 'p-5 shadow-lg border-[var(--border-strong)]/60' : 'p-3.5'
       } ${className}`}
       onKeyDown={(e) => {
         if ((e.key === 's' || e.key === 'S') && !skipPopoverOpen && !notesOpen) {
@@ -180,9 +180,9 @@ export const ReflectionCard: React.FC<ReflectionCardProps> = ({
                       setMenuOpen(false);
                       onNeverShowForNote(reflection);
                     }}
-                    className="w-full px-3 py-1.5 flex items-center gap-2 text-left text-[#f28b82] hover:bg-[var(--bg-hover)]"
+                    className="w-full px-3 py-1.5 flex items-center gap-2 text-left text-[var(--red)] hover:bg-[var(--bg-hover)]"
                   >
-                    <EyeOff className="w-3.5 h-3.5 text-[#f28b82]" />
+                    <EyeOff className="w-3.5 h-3.5 text-[var(--red)]" />
                     <span>
                       {reflection.sourceNodeIds.length > 1
                         ? 'Never show for these notes'
@@ -266,13 +266,13 @@ export const ReflectionCard: React.FC<ReflectionCardProps> = ({
             onChange={(e) => setReflectionNotes(e.target.value)}
             placeholder="Key answers, takeaways, or first prototype steps..."
             rows={2}
-            className="w-full bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[6px] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] placeholder-[#555047] focus:outline-none focus:border-[var(--accent)]"
+            className="w-full bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[6px] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] placeholder-[var(--border-strong)] focus:outline-none focus:border-[var(--accent)]"
           />
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={handleDoneWithNotes}
-              className="px-2.5 py-1 bg-[var(--green)] text-[var(--bg-surface)] text-[11px] font-medium rounded hover:bg-[#a6e2a4] cursor-pointer"
+              className="px-2.5 py-1 bg-[var(--green)] text-[var(--bg-surface)] text-[11px] font-medium rounded hover:bg-[var(--green)] cursor-pointer"
             >
               Complete & Save
             </button>
@@ -299,7 +299,7 @@ export const ReflectionCard: React.FC<ReflectionCardProps> = ({
           <button
             type="button"
             onClick={() => onDone(reflection)}
-            className="h-7 px-2.5 bg-[var(--bg-raised)] border border-[#3e3a35] hover:border-[var(--green)]/60 text-[var(--green)] text-[10px] font-mono uppercase tracking-[1px] font-medium rounded-[5px] flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="h-7 px-2.5 bg-[var(--bg-raised)] border border-[var(--border-strong)] hover:border-[var(--green)]/60 text-[var(--green)] text-[10px] font-mono uppercase tracking-[1px] font-medium rounded-[5px] flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <Check className="w-3 h-3" strokeWidth={2.5} />
             <span>Done</span>

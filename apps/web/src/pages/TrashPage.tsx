@@ -59,7 +59,7 @@ export const TrashPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleEmptyTrash}
-                    className="h-8 px-3 bg-[var(--red)] text-[var(--bg-app)] rounded-[8px] text-[12px] font-medium hover:bg-[#d67257] cursor-pointer transition-colors"
+                    className="h-8 px-3 bg-[var(--red)] text-[var(--bg-app)] rounded-[8px] text-[12px] font-medium hover:bg-[var(--red)] cursor-pointer transition-colors"
                   >
                     Yes, delete forever
                   </button>
@@ -112,7 +112,7 @@ export const TrashPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handlePermanentDelete(n.id)}
-                        className="h-7 px-2.5 bg-[var(--red)] text-[var(--bg-app)] rounded-[6px] text-[11px] font-medium hover:bg-[#d67257] cursor-pointer transition-colors"
+                        className="h-7 px-2.5 bg-[var(--red)] text-[var(--bg-app)] rounded-[6px] text-[11px] font-medium hover:bg-[var(--red)] cursor-pointer transition-colors"
                       >
                         Confirm
                       </button>

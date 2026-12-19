@@ -121,7 +121,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
   return (
     <div
-      className={`w-[280px] bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-3 shadow-[0_12px_40px_rgba(0,0,0,0.5)] font-sans text-[var(--text-primary)] select-none z-50 animate-in fade-in zoom-in-95 duration-120 ${className}`}
+      className={`w-[280px] bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-3 shadow-[var(--shadow-float)] font-sans text-[var(--text-primary)] select-none z-50 animate-in fade-in zoom-in-95 duration-120 ${className}`}
       onClick={(e) => e.stopPropagation()}
     >
       {/* Direct Date Input Bar for Rapid Typing (e.g. DOB) */}
@@ -305,7 +305,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                   ? 'ring-1 ring-[var(--accent)]/50 text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
                   : isCurrentMonth
                   ? 'text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
-                  : 'text-[#5a544a] hover:bg-[var(--bg-hover)]/50 hover:text-[var(--text-muted)]'
+                  : 'text-[var(--border-strong)] hover:bg-[var(--bg-hover)]/50 hover:text-[var(--text-muted)]'
               }`}
             >
               {format(day, 'd')}

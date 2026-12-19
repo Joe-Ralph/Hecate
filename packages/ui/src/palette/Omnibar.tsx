@@ -97,7 +97,7 @@ export const Omnibar: React.FC<OmnibarProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[640px] bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] shadow-[0_12px_40px_rgba(0,0,0,0.5)] text-[var(--text-primary)] font-sans flex flex-col max-h-[500px] overflow-hidden animate-in fade-in zoom-in-95 duration-140"
+        className="w-full max-w-[640px] bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] shadow-[var(--shadow-float)] text-[var(--text-primary)] font-sans flex flex-col max-h-[500px] overflow-hidden animate-in fade-in zoom-in-95 duration-140"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 56px Search Input */}

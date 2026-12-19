@@ -20,7 +20,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
 }) => {
   return (
     <footer
-      className={`h-8 px-4 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] flex items-center justify-between font-mono text-[11px] text-[var(--text-faint)] select-none shrink-0 ${className}`}
+      className={`h-7 -mt-1.5 px-1 flex items-center justify-between font-mono text-[11px] text-[var(--text-faint)] select-none shrink-0 ${className}`}
     >
       <div className="flex items-center space-x-4">
         {/* Save State */}

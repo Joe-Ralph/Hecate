@@ -224,7 +224,7 @@ export const SupertagModal: React.FC<SupertagModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] shadow-[0_12px_40px_rgba(0,0,0,0.5)] text-[var(--text-primary)] font-sans p-6 relative max-h-[90vh] overflow-y-auto animate-in fade-in duration-140"
+        className="w-full max-w-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] shadow-[var(--shadow-float)] text-[var(--text-primary)] font-sans p-6 relative max-h-[90vh] overflow-y-auto animate-in fade-in duration-140"
         onClick={(e) => e.stopPropagation()}
       >
         <button

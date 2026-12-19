@@ -76,7 +76,7 @@ export const ReferenceChip: React.FC<ReferenceChipProps> = ({
 
       {hovered && (effectivePreviewContent || effectivePreviewChildren.length > 0) && (
         <div
-          className="absolute z-50 left-0 bottom-full mb-2 w-72 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-3 font-sans shadow-[0_12px_40px_rgba(0,0,0,0.5)] pointer-events-none animate-in fade-in duration-140"
+          className="absolute z-50 left-0 bottom-full mb-2 w-72 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-3 font-sans shadow-[var(--shadow-float)] pointer-events-none animate-in fade-in duration-140"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="text-[11px] text-[var(--text-muted)] font-mono uppercase tracking-wider border-b border-[var(--border-subtle)] pb-1 mb-2">

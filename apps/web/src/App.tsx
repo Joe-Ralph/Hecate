@@ -14,7 +14,7 @@ import {
   Omnibar,
   OmnibarItem,
   ShortcutsModal,
-  CoachRail,
+  CoachQueue,
   StatusBar,
   AppLoader,
 } from '@hecate/ui';
@@ -24,6 +24,7 @@ import { SupertagModal } from './components/SupertagModal';
 import { FieldPickerModal } from './components/FieldPickerModal';
 import { OnboardingTour } from './components/OnboardingTour';
 import { generateKeyBetween, BUILTIN_COMMANDS, CommandRecord, SettingsMap } from '@hecate/core';
+import { Moon, Sun } from 'lucide-react';
 
 type NavId = 'home' | 'panels' | 'library' | 'calendar' | 'graph' | 'reflections' | 'trash' | 'settings';
 
@@ -164,7 +165,7 @@ export const App: React.FC = () => {
     };
   }, [appSettings.coachNotificationTime, appSettings.aiNotificationTime]);
   useEffect(() => {
-    const theme = appSettings.theme || 'dark';
+    const theme = appSettings.theme || 'light';
     const resolved =
       theme === 'system'
         ? window.matchMedia('(prefers-color-scheme: light)').matches
@@ -247,13 +248,6 @@ export const App: React.FC = () => {
       runNodeSearch(q, searchTagFilter);
     }, 150);
   };
-
-  // Auto-collapse coach rail if 2 or more panels are open (Section 3.1)
-  useEffect(() => {
-    if (activeNav === 'panels' && store.activePanels.length >= 2) {
-      setCoachRailCollapsed(true);
-    }
-  }, [store.activePanels.length, activeNav]);
 
   // Global keyboard shortcuts (Section 4.3)
   useEffect(() => {
@@ -489,6 +483,12 @@ export const App: React.FC = () => {
     },
   ];
 
+  const isDarkTheme =
+    appSettings.theme === 'dark' ||
+    (appSettings.theme === 'system' &&
+      typeof window !== 'undefined' &&
+      !window.matchMedia('(prefers-color-scheme: light)').matches);
+
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[var(--bg-app)] text-[var(--text-primary)] select-none font-sans">
       {/* Column 1: Sidebar (232px / 56px) */}
@@ -506,10 +506,45 @@ export const App: React.FC = () => {
         }}
       />
 
-      {/* Column 2: Main Work Column with Status Bar */}
-      <div className="flex-1 min-w-0 h-full flex flex-col bg-[var(--bg-app)] overflow-hidden">
-        {/* Scrollable Center Work Area */}
-        <main className="flex-1 min-w-0 h-full flex overflow-hidden select-text">
+      {/* Work column: command bar, panels, suggestion queue, status bar */}
+      <div className="flex-1 min-w-0 h-full flex flex-col bg-[var(--bg-app)] overflow-hidden pt-2.5 pr-2.5 gap-2.5">
+        <div className="shrink-0 flex justify-center relative">
+          <button
+            type="button"
+            onClick={() => {
+              const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+              document.documentElement.dataset.theme = next;
+              store.db?.settings.updateSettings({ theme: next }).then((s) => setAppSettings(s));
+            }}
+            aria-label={isDarkTheme ? 'Switch to the light theme' : 'Switch to the dark theme'}
+            title="Switch between light and dark"
+            className="absolute right-0 top-0 w-9 h-9 rounded-[8px] flex items-center justify-center bg-[var(--bg-raised)] border border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-accent)] cursor-pointer transition-colors"
+          >
+            {isDarkTheme ? (
+              <Sun className="w-4 h-4" strokeWidth={2} />
+            ) : (
+              <Moon className="w-4 h-4" strokeWidth={2} />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => store.setOmnibarOpen(true)}
+            className="w-full max-w-[520px] h-9 px-3 flex items-center gap-2.5 bg-[var(--bg-raised)] border border-[var(--border-strong)] hover:border-[var(--border-accent)] rounded-[8px] text-[var(--text-muted)] hover:text-[var(--text-primary)] text-[13px] cursor-pointer transition-colors"
+          >
+            <span className="font-mono text-[var(--accent)]" aria-hidden="true">&gt;</span>
+            <span className="truncate">Search, jump to a note or run a command</span>
+            <kbd className="ml-auto font-mono text-[11px] text-[var(--text-faint)]">Ctrl K</kbd>
+          </button>
+        </div>
+
+        {/* Panels: Today and any notes opened beside it */}
+        <main
+          className={`flex-1 min-w-0 min-h-0 flex overflow-hidden select-text ${
+            activeNav === 'panels'
+              ? ''
+              : 'bg-[var(--bg-panel)] rounded-[10px] border border-[var(--border-subtle)]'
+          }`}
+        >
           {activeNav === 'home' && (
             <HomePage
               onOpenNodePicker={(nid) => setNodePickerTargetId(nid)}
@@ -520,7 +555,7 @@ export const App: React.FC = () => {
           )}
 
           {activeNav === 'panels' && (
-            <div className="flex-1 flex overflow-hidden">
+            <div className="flex-1 flex overflow-hidden gap-2.5">
               {store.activePanels.map((panel, idx) => (
                 <Panel
                   key={panel.id}
@@ -552,7 +587,21 @@ export const App: React.FC = () => {
           {activeNav === 'settings' && <SettingsPage />}
         </main>
 
-        {/* 3.11 Status Bar (32px strip) */}
+        {/* The coach as a queue of small things for today */}
+        <CoachQueue
+          collapsed={coachRailCollapsed}
+          onToggleCollapse={() => setCoachRailCollapsed(!coachRailCollapsed)}
+          isRefreshing={store.isCoachRefreshing}
+          onRefreshCoach={() => store.refreshReflections()}
+          reflections={store.todayReflections}
+          onActReflection={(id, action) => store.actReflection(id, action)}
+          onUndoReflection={() => store.undoReflection()}
+          onOpenSourceNode={(nodeId, side) => store.openNode(nodeId, side)}
+          sourceNodeTitles={store.sourceNodeTitles}
+          onOpenReflections={() => setActiveNav('reflections')}
+        />
+
+        {/* 3.11 Status Bar */}
         <StatusBar
           saveStatus="saved"
           onRetrySave={() => {}}
@@ -561,20 +610,6 @@ export const App: React.FC = () => {
           activeTimerLabel={activeTimerLabel}
         />
       </div>
-
-      {/* Column 3: Coach Rail (344px / 40px) */}
-      <CoachRail
-        collapsed={coachRailCollapsed}
-        onToggleCollapse={() => setCoachRailCollapsed(!coachRailCollapsed)}
-        isRefreshing={store.isCoachRefreshing}
-        onRefreshCoach={() => store.refreshReflections()}
-        reflections={store.todayReflections}
-        onActReflection={(id, action) => store.actReflection(id, action)}
-        onUndoReflection={() => store.undoReflection()}
-        onOpenSourceNode={(nodeId, side) => store.openNode(nodeId, side)}
-        sourceNodeTitles={store.sourceNodeTitles}
-        onOpenReflections={() => setActiveNav('reflections')}
-      />
 
       {/* Global Modals */}
       <Omnibar

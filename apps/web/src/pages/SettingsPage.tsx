@@ -132,16 +132,16 @@ export const SettingsPage: React.FC = () => {
               <div>
                 <div className="text-[14px] font-medium text-[var(--text-primary)]">Theme</div>
                 <div className="text-[12px] text-[var(--text-muted)]">
-                  Quiet, warm, dark (Inter typography, violet accents, warm greys)
+                  Light panels with a teal accent, or a graphite dark with an amber accent
                 </div>
               </div>
               <select
-                value={settings.theme || 'dark'}
+                value={settings.theme || 'light'}
                 onChange={(e) => updateSetting('theme', e.target.value)}
                 className="h-8 px-3 bg-[var(--bg-raised)] border border-[var(--border-strong)] rounded-[8px] text-[var(--text-primary)] text-[13px] focus:outline-none cursor-pointer"
               >
-                <option value="dark">Warm Dark (Default)</option>
-                <option value="light">Warm Light</option>
+                <option value="light">Light (Default)</option>
+                <option value="dark">Dark</option>
                 <option value="system">System</option>
               </select>
             </div>
@@ -157,7 +157,7 @@ export const SettingsPage: React.FC = () => {
               </div>
               <input
                 type="color"
-                value={settings.accentColor || '#c4b2ff'}
+                value={settings.accentColor || (document.documentElement.dataset.theme === 'dark' ? '#f0a23b' : '#0b5f6b')}
                 onChange={(e) => updateSetting('accentColor', e.target.value)}
                 className="w-10 h-8 rounded-[6px] border border-[var(--border-strong)] bg-transparent cursor-pointer"
               />

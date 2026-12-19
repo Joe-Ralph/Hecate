@@ -15,7 +15,7 @@ export class SettingsRepository {
     );
     if (rows.length === 0) {
       return {
-        theme: 'dark',
+        theme: 'light',
       };
     }
     try {

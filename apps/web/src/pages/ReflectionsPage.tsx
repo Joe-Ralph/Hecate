@@ -325,9 +325,9 @@ export const ReflectionsPage: React.FC = () => {
                         ref.status === 'done'
                           ? 'bg-[var(--green-dim)] text-[var(--green)] border border-[var(--green)]/30'
                           : ref.status === 'skipped'
-                          ? 'bg-[#2a1e1e] text-[#f28b82] border border-[#f28b82]/30'
+                          ? 'bg-[var(--red-dim)] text-[var(--red)] border border-[var(--red)]/30'
                           : ref.status === 'snoozed'
-                          ? 'bg-[#2a261e] text-[var(--gold)] border border-[var(--gold)]/30'
+                          ? 'bg-[var(--bg-hover)] text-[var(--gold)] border border-[var(--gold)]/30'
                           : 'bg-[var(--bg-raised)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
                       }`}
                     >
@@ -357,7 +357,7 @@ export const ReflectionsPage: React.FC = () => {
             <section className="space-y-3">
               <div className="flex items-center justify-between">
                 <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
-                  <VolumeX className="w-3.5 h-3.5 text-[#f28b82]" />
+                  <VolumeX className="w-3.5 h-3.5 text-[var(--red)]" />
                   <span>Active Mutes ({mutes.length})</span>
                 </div>
               </div>
@@ -386,7 +386,7 @@ export const ReflectionsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleUnmute(m.id)}
-                        className="px-2.5 py-1 bg-[var(--bg-hover)] hover:bg-[#2c2925] border border-[var(--border-strong)] text-[var(--text-primary)] rounded-[6px] text-[11px] font-mono flex items-center gap-1 cursor-pointer transition-colors"
+                        className="px-2.5 py-1 bg-[var(--bg-hover)] hover:bg-[var(--bg-active)] border border-[var(--border-strong)] text-[var(--text-primary)] rounded-[6px] text-[11px] font-mono flex items-center gap-1 cursor-pointer transition-colors"
                       >
                         <Volume2 className="w-3 h-3 text-[var(--green)]" />
                         <span>Unmute</span>
@@ -421,7 +421,7 @@ export const ReflectionsPage: React.FC = () => {
                         <td className="py-2 px-3 font-medium text-[var(--accent)]">{k.kind}</td>
                         <td className="py-2 px-3 text-right text-[var(--text-muted)]">{k.shownCount}</td>
                         <td className="py-2 px-3 text-right text-[var(--green)]">{k.doneCount}</td>
-                        <td className="py-2 px-3 text-right text-[#f28b82]">{k.skipCount}</td>
+                        <td className="py-2 px-3 text-right text-[var(--red)]">{k.skipCount}</td>
                         <td className="py-2 px-3 text-right font-medium">
                           {Math.round(k.doneRate * 100)}%
                         </td>
@@ -445,7 +445,7 @@ export const ReflectionsPage: React.FC = () => {
                 type="button"
                 onClick={handleResetLearning}
                 disabled={isResetting}
-                className="px-3 py-1.5 bg-[#2a1e1e] hover:bg-[#3d2525] border border-[#f28b82]/40 text-[#f28b82] rounded-[6px] text-[12px] font-mono flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="px-3 py-1.5 bg-[var(--red-dim)] hover:bg-[var(--red-dim)] border border-[var(--red)]/40 text-[var(--red)] rounded-[6px] text-[12px] font-mono flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>{isResetting ? 'Resetting...' : 'Reset Learning'}</span>
