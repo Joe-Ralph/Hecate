@@ -31,7 +31,7 @@ export const AppLoader: React.FC<AppLoaderProps> = ({
     const pct = total && current !== undefined ? Math.round((current / total) * 100) : progress;
     return (
       <div className={`w-full font-mono text-[11px] ${className}`}>
-        <div className="flex justify-between items-center text-[var(--text-muted)] mb-1.5 uppercase tracking-wider">
+        <div className="flex justify-between items-center text-[var(--text-muted)] mb-1.5">
           <span>{label}</span>
           <span>{total && current !== undefined ? `${current}/${total}` : `${pct}%`}</span>
         </div>
@@ -48,14 +48,14 @@ export const AppLoader: React.FC<AppLoaderProps> = ({
   if (mode === 'pulse') {
     return (
       <div className={`flex items-center space-x-2 text-[var(--text-muted)] animate-pulse ${className}`}>
-        <span className="text-[11px] font-mono uppercase tracking-wider font-medium">{label}</span>
+        <span className="text-[12px] font-semibold">{label}</span>
       </div>
     );
   }
 
   return (
     <div className={`inline-flex items-center space-x-1.5 font-mono text-[11px] text-[var(--text-muted)] ${className}`}>
-      <span className="uppercase tracking-wider font-medium">{label}</span>
+      <span className=" font-medium">{label}</span>
       <span className={`text-[var(--accent)] ${cursorVisible ? 'opacity-100' : 'opacity-0'}`}>▌</span>
     </div>
   );

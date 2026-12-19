@@ -59,10 +59,10 @@ export const CardsView: React.FC<CardsViewProps> = ({
                     style={{ backgroundColor: col.color }}
                   />
                 )}
-                <span className="text-[11px] font-medium uppercase tracking-[1.5px] text-[var(--text-primary)]">
+                <span className="text-[11px] font-medium text-[var(--text-primary)]">
                   {col.title}
                 </span>
-                <span className="text-[10px] font-mono text-[var(--text-faint)]">
+                <span className="text-[11px] font-mono text-[var(--text-faint)]">
                   ({columnNodes.length})
                 </span>
               </div>
@@ -82,7 +82,7 @@ export const CardsView: React.FC<CardsViewProps> = ({
             {/* Cards Column Body */}
             <div className="p-2 space-y-2 min-h-[200px]">
               {columnNodes.length === 0 ? (
-                <div className="py-8 text-center text-[var(--text-faint)] text-[11px] font-mono uppercase tracking-[1px]">
+                <div className="py-8 text-center text-[var(--text-faint)] text-[12px] font-semibold">
                   Empty
                 </div>
               ) : (
@@ -99,7 +99,7 @@ export const CardsView: React.FC<CardsViewProps> = ({
                     </div>
 
                     {node.done_at && (
-                      <div className="text-[10px] font-mono text-[var(--green)] mt-2">
+                      <div className="text-[11px] font-mono text-[var(--green)] mt-2">
                         COMPLETED
                       </div>
                     )}

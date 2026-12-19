@@ -1,421 +1,338 @@
-# Hecate Design System — README
+# Hecate Design System
 
-*Version 1.0 · Source of truth for UI, interaction and navigation · Derived from the "Today + Coach" screen · Pairs with the Hecate Functional Requirements Document (FRD)*
+*Version 2.0 · December 2026 · Source of truth for how every Hecate screen, page and component looks and behaves. Replaces version 1.0 (warm dark with violet).*
 
-**How to use this document:** An AI coding agent or designer should be able to build every Hecate screen from this README alone. Section 2 holds the tokens, section 3 the components (anatomy, states, click behavior, keyboard), section 4 the navigation model, and section 5 the AI Coach behavior. "Shall" is mandatory. Requirement IDs (REQ-…) refer to the FRD.
+The look has two parts that always go together:
 
-## 1. Design Principles
+- **Panels** (the layout and the light theme): a cool grey desk, white panels side by side, one teal accent.
+- **Console** (the dark theme and the suggestion queue): graphite surfaces, one amber accent, monospace metadata, keyboard first.
 
-1. **Notes first, coach second.** The outliner is the hero. The AI Coach lives in a calm side rail and never pushes writing below the fold.
-2. **Capture in under two seconds.** The capture bar is always one click or one shortcut away. Triggers (`#`, `[[`, `>`, `@`) are shown, not hidden.
-3. **Structure appears, never interrupts.** Tags, fields and references are lightweight chips and pills that stay out of the way until needed.
-4. **Keyboard-first, mouse-friendly.** Every action has a shortcut or a Cmd+K entry; every shortcut has a visible button.
-5. **Transparent AI.** Every suggestion says which note it came from. "What was sent?" is always one click away.
-6. **Quiet, warm, dark.** Warm greys, one accent (violet), one color per supertag. No gradients, no emoji, no decorative motion.
-7. **Local-first honesty.** The status bar always says where data lives and whether it is saved.
+Both themes share every layout, size, radius and component. Only colours change. Anything you build must work in both without extra code.
 
-## 2. Foundations (Design Tokens)
+Code reference: `apps/web/src/index.css` (tokens), `packages/ui/src/tokens.ts` (the same values for TypeScript), `apps/web/src/components/Panel.tsx`, `packages/ui/src/coach/CoachQueue.tsx`, `apps/web/src/pages/GraphPage.tsx` (toolbar).
 
-### 2.1 Color
+---
 
-**Surfaces and lines**
+## 1. Principles
 
-| Token | Hex | Use |
+1. **Notes are the work.** Panels hold notes. Everything else (suggestions, graph controls, status) sits around the panels and never covers writing.
+2. **One accent per theme.** Teal `#0b5f6b` in light, amber `#f0a23b` in dark. The accent marks the one thing to act on: the primary button, the focused row bar, the active suggestion, links. If two things on screen are accent coloured and only one is the next step, one of them is wrong.
+3. **Structure by panels, not by lines.** Group with a panel (white card on the grey desk) before you reach for a divider. Inside a panel, use space first and a hairline only where rows need separating.
+4. **Sans for words, mono for numbers and keys.** Public Sans for everything a person reads as language. JetBrains Mono only for metadata: counts, times, dates, durations, paths in breadcrumbs, keyboard keys.
+5. **Sentence case everywhere.** No uppercase labels, no letter-spaced captions. Uppercase is allowed only inside `<kbd>` keys.
+6. **Every action has a key, every key has a visible hint.** The queue shows its keys; buttons with shortcuts say so in their `title`.
+7. **Say where things came from.** A suggestion names the note it came from; an auto-created task says "from your note" with Undo.
+8. **Quiet motion.** Colour and opacity changes only, 120 to 160 ms. No bounces, no slides longer than 4 px.
+
+---
+
+## 2. Tokens
+
+All colours are CSS variables on `:root` (dark) and `:root[data-theme='light']` (light). **Never write a hex value in a component.** If a colour you need is missing, add a token to both themes in `index.css` (and `tokens.ts` if TypeScript needs it) first.
+
+### 2.1 Colour
+
+| Token | Light (Panels) | Dark (Console) | Use |
+| --- | --- | --- | --- |
+| `--bg-app` | `#e9ecee` | `#0b0c0c` | The desk behind panels, sidebar background |
+| `--bg-panel` | `#ffffff` | `#141615` | Panels, the queue, any card on the desk |
+| `--bg-surface` | `#ffffff` | `#181a19` | Menus, popovers, dialogs, toasts, legend |
+| `--bg-raised` | `#f2f4f5` | `#1c1e1d` | Inputs, the active queue item, wells inside a panel |
+| `--bg-hover` | `#eef1f3` | `#202321` | Row and button hover, focused row |
+| `--bg-active` | `#e3e7ea` | `#262927` | Pressed state, collapsed-bullet halo |
+| `--bg-track` | `#eef1f3` | `#181a19` | Segmented control track |
+| `--border-subtle` | `#dde2e6` | `#2a2d2b` | Panel edges, hairlines between rows |
+| `--border-strong` | `#cdd3d8` | `#3a3e3b` | Input and secondary button borders |
+| `--text-primary` | `#15191d` | `#e7e5df` | Titles, note text |
+| `--text-secondary` | `#2c333a` | `#cfccc5` | Child notes, field values |
+| `--text-tertiary` | `#3d464f` | `#b8b5ad` | Secondary buttons, quiet actions |
+| `--text-muted` | `#5b6570` | `#8c8981` | Labels, reasons, metadata |
+| `--text-faint` | `#6e7883` | `#858279` | Placeholders, key hints, counts |
+| `--accent` | `#0b5f6b` | `#f0a23b` | Primary action, focus, links, active item |
+| `--accent-hover` | `#06434c` | `#ffc170` | Hover on accent fills |
+| `--on-accent` | `#ffffff` | `#111312` | Text on an accent fill |
+| `--bg-accent-dim` / `--bg-accent-soft` | `#e3f0f1` / `#d5e9eb` | `#2a2113` / `#33281a` | Tinted backgrounds for selected or highlighted items |
+| `--border-accent` | `#8cc0c6` | `#6b4f22` | Hover border on inputs and secondary buttons |
+| `--green` / `--green-dim` | `#2e7d4f` / `#e6f2ea` | `#7fc48a` / `#1a2a1e` | Done, success |
+| `--red` / `--red-dim` | `#b3261e` / `#fbe9e7` | `#e8856a` / `#2a1c18` | Overdue, delete, errors |
+| `--blue` | `#2f5fa7` | `#8db8e8` | People, projects |
+| `--gold` | `#8a4a10` | `#e2b866` | Books, warnings |
+| `--shadow-float` | soft grey | deep black | Only for floating layers (menus, dialogs, toasts, legend) |
+
+**Supertag colours** are their own tokens so a tag reads the same everywhere (chips, graph, legend):
+
+| Tag | Text token | Background token |
 | --- | --- | --- |
-| `--bg` | `#121110` | App background, main column |
-| `--bg-side` | `#161513` | Sidebar, coach rail, capture bar, queue cards |
-| `--surface` | `#1c1a18` | Field pills, secondary buttons |
-| `--surface-2` | `#1a1917` | View switcher track |
-| `--hover` | `#181614` | Outline row hover |
-| `--hover-nav` | `#1f1d1a` | Sidebar item hover |
-| `--active` | `#24211e` | Selected sidebar item |
-| `--active-2` | `#2a2723` | Selected segmented control |
-| `--border` | `#2a2825` | Dividers, field borders |
-| `--border-strong` | `#34312d` | Inputs, buttons, capture bar |
+| `#task` (and `#habit`) | `--tag-task-text` | `--tag-task-bg` |
+| `#book` (and `#goal`) | `--tag-book-text` | `--tag-book-bg` |
+| `#person` | `--tag-person-text` | `--tag-person-bg` |
+| `#project` | `--blue` | `--bg-accent-dim` |
+| `#meeting` | `--red` | `--red-dim` |
+| any other tag | `--accent` | `--bg-accent-soft` |
 
-**Text**
+**Graph canvas:** `--graph-bg`, `--graph-edge`, `--graph-node`, plus the tag tokens. The canvas reads them with `getComputedStyle` on every paint and repaints when `data-theme` changes.
 
-| Token | Hex | Use |
-| --- | --- | --- |
-| `--text` | `#ece8e1` | Titles, primary content |
-| `--text-2` | `#d8d2c8` | Child notes, field values |
-| `--text-3` | `#c9c3b9` | Navigation labels, breadcrumbs |
-| `--muted` | `#9a948a` | Labels, helper text, empty fields |
-| `--faint` | `#8a847a` | Key hints, counts, metadata |
-
-All text tokens pass 4.5:1 against `--bg` and `--bg-side`. Never use a lighter-weight grey than `--faint` for readable text.
-
-**Accent and semantic**
-
-| Token | Hex | Use |
-| --- | --- | --- |
-| `--accent` | `#c4b2ff` | Primary button fill, references, coach label, logo |
-| `--accent-bg` | `#1b1726` | Featured coach card |
-| `--accent-border` | `#4a3f6e` | Featured coach card border |
-| `--accent-chip` | `#262033` | Badge on Reflections |
-| `--ref-underline` | `#6d5aa8` | Dashed underline on references |
-| `--success` | `#8fd18b` | Done states, streak |
-| `--success-bg` | `#1e2a1e` | Completed day, `#task` chip |
-
-**Supertag palette** (chip text on chip background; each new tag takes the next free pair, or the user picks)
-
-| Tag | Text | Background |
-| --- | --- | --- |
-| `#task` | `#8fd18b` | `#1e2a1e` |
-| `#book` | `#e8b86a` | `#2c2418` |
-| `#person` | `#8cc4f0` | `#1d2630` |
-
-Rule: colors that must be told apart also differ in lightness, never hue alone.
+**Contrast:** text tokens pass 4.5:1 on `--bg-panel` and `--bg-app` in both themes. For text a person must read on `--bg-raised`, use `--text-muted`, not `--text-faint`. Colours that must be told apart also differ in lightness, never hue alone.
 
 ### 2.2 Typography
 
-| Role | Font | Size / line | Weight | Notes |
+Fonts: **Public Sans** (`font-sans`) and **JetBrains Mono** (`font-mono`). Tailwind's `font-sans` and `font-mono` are mapped to them with `@theme` in `index.css`; use the classes, never a font name in a component.
+
+| Role | Size / line | Weight | Font | Example |
 | --- | --- | --- | --- | --- |
-| Page title | Inter | 34 / 40 | 600 | Letter-spacing −0.01em |
-| Node text | Inter | 16 / 26 | 400 |  |
-| Child node text | Inter | 15 / 24 | 400 | `--text-2` |
-| UI text, buttons | Inter | 14 / 22 | 500 |  |
-| Secondary | Inter | 13 | 400 |  |
-| Field pill | Inter | 12 | 400–500 |  |
-| Label | JetBrains Mono | 11 | 500 | Uppercase, +0.08em |
-| Key hint, count, status bar | JetBrains Mono | 11–12 | 400 |  |
+| Panel title | 28 / 36, tracking −0.02em | 700 | sans | Today's date, a node title |
+| Section heading in a page | 18 / 26 | 700 | sans | "Open tasks" |
+| Note text, top level | 16 / 26 | 400 | sans | Outline rows at depth 0 |
+| Note text, children | 15 / 24 | 400 | sans | `--text-secondary` |
+| Item title (queue, list) | 14 / 20 | 500 | sans | "Walk after lunch" |
+| UI text, buttons, menu items | 13 / 20 | 500 buttons, 400 text | sans | |
+| Secondary text, reasons | 12 / 18 | 400 | sans | `--text-muted` |
+| Group label (sidebar, menu section) | 12 / 18 | 600 | sans | "Supertags", "Pinned" |
+| Supertag chip | 12 | 600 | sans | `#task` |
+| Metadata, counts, breadcrumbs, durations | 11 / 18 | 400 | mono | `Calendar / 2026 / Week 51`, `5 min`, `sun 20` |
+| Keyboard key | 11 | 500 | mono | `Ctrl K`, `enter` |
 
-Monospace is for labels and metadata only, never for note content.
+Don't: use mono for sentences, labels or headings; use sizes outside this table; go below 11 px; letter-space small text.
 
-### 2.3 Spacing, Radius, Elevation
+### 2.3 Spacing, radius, elevation
 
-- **Spacing scale:** 4, 6, 8, 10, 12, 16, 20, 24, 32, 36.
-- **Radius:** checkbox 5 · chip and field 6 · nav item and row 8 · button, input, queue card 10 · featured card 14.
-- **Borders over shadows.** Hecate uses 1px borders for separation. The only shadow is on floating layers (command palette, popovers): `0 12px 40px rgba(0,0,0,.5)`.
-- **Layout constants:** sidebar 232 px · coach rail 344 px · top bar 56 px · status bar 32 px · main column max-width 760 px with 32 px side padding.
+- **Spacing (px):** 2, 4, 6, 8, 10, 12, 16, 20, 24, 28, 32. Panel gutters **10** (`gap-2.5`). Panel padding **24 to 28** horizontally (`px-6`, `px-7`), **24** top.
+- **Radius:** checkbox and chip **4** · row, button, segmented item **6** · input, segmented track **8** · panel, queue, menu, dialog, toast, legend **10**. Nothing rounder than 10 except circular icon buttons and bullets.
+- **Borders first.** Panels and the queue have a 1 px `--border-subtle` edge. `--shadow-float` only on things floating above content: menus, popovers, dialogs, toasts, the graph legend and hint card. Panels and rows never have a shadow.
 
-### 2.4 Motion
+### 2.4 Layout constants
+
+| Element | Size |
+| --- | --- |
+| Sidebar | 232 px (56 px collapsed), on `--bg-app`, no border |
+| Command bar | 36 px tall, max 520 px wide, centred above the panels |
+| Theme switch | 36 × 36 px, right end of the command bar row |
+| Panel header | 48 px |
+| Panel content | max 760 px wide, centred when the panel is wider |
+| Panels | up to 3 side by side, 10 px apart, equal width |
+| Suggestion queue | about 76 px tall, full width under the panels |
+| Status bar | 28 px, transparent, under the queue |
+
+### 2.5 Motion
 
 | Interaction | Duration | Easing |
 | --- | --- | --- |
-| Hover, focus color change | 120 ms | ease-out |
-| Collapse / expand children | 160 ms | ease-in-out |
-| Popover, palette open | 140 ms (fade + 4 px rise) | ease-out |
-| Task complete (check, row fades to 50%) | 240 ms | ease-in-out |
-| Timer ring | linear, 1 s steps | linear |
+| Hover and focus colour | 120 ms | ease-out |
+| Expand and collapse children | 160 ms | ease-in-out |
+| Menu or popover open | 140 ms, fade plus 4 px rise | ease-out |
+| Task done (check, row to 50% opacity) | 240 ms | ease-in-out |
 
-Respect `prefers-reduced-motion`: replace all movement with instant state changes.
+`prefers-reduced-motion` turns all of it off (global rule in `index.css`).
 
-### 2.5 Focus and Accessibility
+### 2.6 Focus and accessibility
 
-- Focus ring: 2 px `--accent` outline with 2 px offset on every interactive element. Never remove it.
-- Touch targets: 44 px minimum on touch devices; desktop nav rows may be 36 px.
-- Icon-only buttons need `aria-label`. Decorative SVG is `aria-hidden`.
-- Use real `<button>`, `<a>`, `<input>`; never click handlers on `div`.
-- Meet WCAG 2.1 AA.
+- Focus ring: 2 px `--accent` outline with 2 px offset on every interactive element (global `:focus-visible`). Never remove it. In the queue the offset is −2 px so it stays inside the item.
+- Real `<button>`, `<a>`, `<input>`, `<label>`. No click handlers on `div` or `span`.
+- Icon-only buttons need `aria-label` and `title`. Toggles use `aria-pressed`; menu triggers use `aria-expanded`.
+- Touch targets 44 px on touch devices; desktop controls 28 to 36 px.
+- WCAG 2.1 AA in both themes.
 
-### 2.6 CSS Variable Handoff
+---
 
-```css
-:root {
-  --bg:#121110; --bg-side:#161513; --surface:#1c1a18; --hover:#181614;
-  --active:#24211e; --border:#2a2825; --border-strong:#34312d;
-  --text:#ece8e1; --text-2:#d8d2c8; --text-3:#c9c3b9; --muted:#9a948a; --faint:#8a847a;
-  --accent:#c4b2ff; --accent-bg:#1b1726; --accent-border:#4a3f6e;
-  --success:#8fd18b; --success-bg:#1e2a1e;
-  --font-ui:'Inter',system-ui,sans-serif; --font-mono:'JetBrains Mono',monospace;
-  --r-chip:6px; --r-row:8px; --r-btn:10px; --r-card:14px;
-}
+## 3. App shell
+
+```
+┌ sidebar (desk) ┬──────── command bar ───────────────── [theme] ┐
+│ H Hecate       │ ┌ panel ─────────────┐ ┌ panel ─────────────┐ │
+│ Today          │ │ breadcrumb   views │ │ breadcrumb   views │ │
+│ Library        │ │ Title              │ │ Title              │ │
+│ Calendar       │ │ • outline          │ │ fields             │ │
+│ Graph          │ │ • outline          │ │ • outline          │ │
+│ Reflections    │ └────────────────────┘ └────────────────────┘ │
+│ …              │ ┌ suggestion queue ───────────────────────────┐│
+│ Settings       │ │ Suggested │ 1 · now │ 2 │ 3 │ keys          ││
+│                │ └─────────────────────────────────────────────┘│
+│                │ status bar                                     │
+└────────────────┴────────────────────────────────────────────────┘
 ```
 
-A light theme (Phase 2) swaps only these variables.
+- The desk (`--bg-app`) fills the window. The sidebar sits on it.
+- Pages that are not panels (Today home, Library, Calendar, Graph, Reflections, Trash, Settings) render inside **one** panel card that the shell adds (`bg-[var(--bg-panel)] rounded-[10px] border border-[var(--border-subtle)]`). The page's own root has no background colour.
+- In panels mode each panel is its own card; the shell adds the 10 px gap.
+- `Cmd/Ctrl+\` collapses the sidebar to a 56 px icon strip. `Cmd/Ctrl+Shift+\` collapses the queue to a 36 px bar.
 
-## 3. Components
+---
 
-Each component lists **Anatomy**, **States**, and **Interaction** (what every click, key and gesture does).
+## 4. Components
 
-### 3.1 App Shell
+Copy these classes; don't invent near-variants.
 
-**Anatomy:** three columns: Sidebar (232) · Main (flex, with Top bar, scroll area, Status bar) · Coach rail (344).
+### 4.1 Buttons
 
-**Interaction:**
-
-- The sidebar collapses with `Cmd/Ctrl+\` to a 56 px icon strip. The coach rail collapses with `Cmd/Ctrl+Shift+\` to a 40 px tab. Both states persist per device.
-- Below 1100 px width the coach rail becomes a slide-over opened from a top-bar button; below 760 px the sidebar becomes a drawer and the layout switches to the mobile pattern in section 6.
-- Opening a second panel (`Cmd/Ctrl+click` on a reference) splits the main column; the coach rail auto-collapses while two panels are open.
-
-### 3.2 Sidebar
-
-**Anatomy (top to bottom):** logo and name · command button · primary nav (Today, Library, Reflections) · Pinned · Supertags · footer (Trash, Settings).
-
-**States:** default, hover (`--hover-nav`), selected (`--active`, white text), focus ring, drag-over (accent line).
-
-**Interaction:**
-
-- **Logo:** click goes to Today.
-- **Command button ("Search or run command"):** click or `Cmd/Ctrl+K` opens the Command Palette (3.14). It is a button that looks like an input: it never takes typing focus itself.
-- **Today:** click opens today's Day node (creates it if absent). `Alt+T` from anywhere. If already on Today, click scrolls to top and focuses the capture bar.
-- **Library:** opens the Library page with tabs Supertags, Fields, Commands. Shortcut: `G` then `L`.
-- **Reflections:** opens the AI summaries and task history. The badge is the count of unseen items (new summary, completed-task milestones); opening the page clears it. The badge never shows when AI is off.
-- **Pinned:** each item opens its node page. Drag to reorder. Right-click or `…` on hover offers Unpin, Open in side panel, Rename. A node is pinned from its page (Pin button in the top bar) or `Cmd/Ctrl+D`. Dot color is user-chosen per pin.
-- **Supertags:** lists the user's tags with the instance count at right. Click opens the tag's Instances view (table by default). `Cmd/Ctrl+click` opens its definition page. Hover reveals `…` (Edit definition, Change color, Delete). Only the top 8 by use are shown; "Show all" opens the Library.
-- **Trash:** opens deleted nodes with Restore and Delete forever. **Settings:** opens the Settings modal (General, Appearance, AI, Data, Shortcuts). The `?` key hint opens the shortcut cheat sheet.
-
-### 3.3 Top Bar
-
-**Anatomy:** breadcrumb at left · view switcher at right · (on node pages) Pin and More buttons.
-
-**Interaction:**
-
-- **Breadcrumb:** each segment is a link to that ancestor; the last segment is the current page, not clickable. Overflow collapses middle segments into `…` that opens a menu. `Cmd/Ctrl+↑` on a focused node zooms out one level.
-- **View switcher (List · Table · Cards · Calendar):** a segmented control (radio-group semantics). Click or arrow keys change the view of the current node or search; the choice persists per node/search. Table, Cards and Calendar are disabled with a tooltip ("Needs a tag with fields") for nodes whose children share no tag. Shortcuts: `Cmd/Ctrl+Alt+1…4`.
-- Switching views keeps the selection and scroll anchor where possible and animates only a 120 ms fade.
-
-### 3.4 Page Header (Date / Title)
-
-**Anatomy:** mono label (weekday) · title (34/40) · one-line summary ("3 open tasks · 1 note references today").
-
-**Interaction:**
-
-- On a Day node the title is a date: click opens a small calendar popover; picking a date navigates to that day. `←` / `→` with focus on the title move a day; `Alt+T` returns to today.
-- On any other node the title is an editable text node: click places the cursor, `Enter` moves focus to the first child.
-- The summary counts are links: click "3 open tasks" opens a search for open `#task` nodes under this page; click "1 note references today" opens the Backlinks panel.
-
-### 3.5 Outline Row (Node)
-
-**Anatomy:** bullet (6 px dot) · optional checkbox · content · tag chips · optional field pills below · right metadata (ref count).
-
-**States:** default, hover (`--hover` background and left-edge handle appears), focused (editing), selected (accent 1px outline, multi-select), dragging (60% opacity with accent drop line), completed (text 50% opacity, struck through only when the tag shows a checkbox), collapsed.
-
-**Interaction:**
-
-- **Click content:** places the cursor at the click point. The row becomes an editor (TipTap); other rows stay static.
-- **Click bullet:** zooms into the node as the page root (breadcrumb extends). `Alt+click` or `Cmd/Ctrl+click` opens it in a side panel. Drag the bullet to move the node and its subtree.
-- **Click ▸ / ▾ (appears on hover, left of the bullet):** collapses or expands children; `Cmd/Ctrl+↑/↓` does the same from the keyboard. A collapsed node shows "N hidden" at the right.
-- **Checkbox:** shown only for nodes whose tag enables it (e.g. `#task`). Click or `Cmd/Ctrl+Enter` toggles `done_at`; it sets Status to Done if the tag has a Status field. Undo is offered via a toast for 5 seconds.
-- **Keys:** `Enter` new sibling (if the node is empty and nested, outdent instead) · `Shift+Enter` line break · `Tab` / `Shift+Tab` indent / outdent · `Backspace` on empty deletes and focuses previous · `Alt+Shift+↑/↓` move · `↑/↓` at line edges move focus between rows · `Esc` leaves editing and selects the row · `Shift+↑/↓` extends the selection.
-- **Hover handle (left edge):** drag grip; `⋯` opens the node menu (Apply tag, Add field, Run command, Duplicate, Copy as Tana Paste, Pin, Delete).
-- **Right-click:** same node menu at the cursor.
-- **Typing triggers:** `#` opens the tag picker; `[[` the node picker; `>` at the start of an empty child the field picker; `@` the date picker; `/` the slash menu (heading, checkbox, search node, view).
-- **Ref count ("2 refs"):** click opens a popover listing referencing nodes; click an item to navigate.
-
-### 3.6 Supertag Chip
-
-**Anatomy:** colored pill, `#name`, 22 px tall, placed at the end of the node text.
-
-**Interaction:**
-
-- **Click:** opens a menu: Open definition · View all instances · Remove tag. `Cmd/Ctrl+click` jumps straight to the instances view.
-- **Applying:** typing `#` and picking a tag, or Cmd+K → "Apply tag". On apply, the template's fields and default content are injected (REQ-3.2) with a 160 ms expand animation; the first injected empty field takes focus only if it is marked required.
-- **Removing:** `Backspace` at the start of an empty chip position or menu → Remove. Hecate asks whether to also remove empty fields that came from the tag.
-- **Creating:** typing a new name after `#` and pressing `Enter` shows "Create supertag #name" as the first option; confirming opens a small popover to pick a color.
-
-### 3.7 Field Pill
-
-**Anatomy:** 24 px pill with a muted name and a value (`Status  Inbox`). Empty fields render as dashed pills with `+ Name`. Pinned fields always show; unpinned fields show on expand (a "+N fields" pill).
-
-**States:** default, hover (border brightens), editing (inline editor replaces the pill), invalid (red-orange outline `#e8856a` plus message), required-empty (warning dot).
-
-**Interaction by type:**
-
-- **Options:** click opens a dropdown with colored options and a search box; `Enter` selects; typing a new value offers "Create option".
-- **Date:** click opens a popover with a calendar and a natural-language input ("fri", "in 2 weeks"); `Esc` cancels.
-- **Node reference:** click opens an autocomplete limited to the field's target tag, with "Create new" at the bottom; selection renders as a reference chip.
-- **Text / Number / URL:** click edits inline; `Enter` commits, `Esc` reverts. URL values render as links; `Cmd/Ctrl+click` opens them.
-- **Boolean:** a single click toggles.
-- **File:** click opens upload; images show a thumbnail on hover.
-- **Empty dashed pill:** click starts editing that field immediately.
-- **Right-click or `⋯`:** Clear value, Open field definition, Hide on this node.
-- **Keyboard:** `Tab` moves between pills in a row, then to the next row.
-
-### 3.8 Reference Chip (inline link)
-
-**Anatomy:** text in `--accent` with a dashed `--ref-underline`; it always shows the target's current text.
-
-**Interaction:**
-
-- **Hover (300 ms delay):** preview card with the target's text, tags and first 5 children.
-- **Click:** navigates to the target (breadcrumb updates, Back works). `Cmd/Ctrl+click` opens a side panel. `Alt+click` places the cursor inside the reference text instead.
-- **Editing the target text anywhere** updates all references instantly.
-- **Deleting a referenced node** shows a confirm dialog with the reference count; confirming converts references to plain text.
-- **Typing `[[`:** opens the picker; `Enter` inserts; typing a name that does not exist offers "Create node".
-
-### 3.9 Capture Bar
-
-**Anatomy:** 48 px bar with a `+`, placeholder "Capture anything…", and four mono hints (`# tag`, `[[ link`, `> field`, `@ date`).
-
-**Interaction:**
-
-- **Focus:** click or `C` (when no editor is focused) or the global quick-capture shortcut (native: `Cmd/Ctrl+Shift+Space`).
-- **Typing:** works like a node editor; all triggers work. A paste of Tana Paste or an indented list parses into nodes.
-- **`Enter`:** appends the node to the end of the current page (today's note on the home screen) with a 160 ms drop-in, keeps focus in the bar for rapid capture. `Shift+Enter` adds a line break. `Esc` blurs.
-- **Clicking a hint** inserts its trigger character (e.g. `#`) and opens the matching picker.
-- On a non-Day page the placeholder changes to "Add to *Page title*…".
-
-### 3.10 Buttons
-
-| Variant | Look | Use |
+| Kind | When | Classes |
 | --- | --- | --- |
-| Primary | `--accent` fill, dark text, 44 px | One per context (e.g. Start timer) |
-| Secondary | `--surface`, `--border-strong`, 44 px | Done, Cancel |
-| Ghost | No border, `--muted` text | Refresh, links like "What was sent?" |
-| Icon | 32–44 px square, `aria-label` | Hover toolbars |
+| Primary | The one next step in a view | `h-8 px-3 rounded-[6px] bg-[var(--accent)] text-[var(--on-accent)] text-[13px] font-medium hover:bg-[var(--accent-hover)]` |
+| Secondary | Other actions | `h-8 px-3 rounded-[6px] border border-[var(--border-strong)] text-[var(--text-primary)] text-[13px] font-medium hover:bg-[var(--bg-hover)]` |
+| Quiet | Inline actions in lists (Later, Too big) | `h-7 px-2 rounded-[6px] text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]` |
+| Danger | Delete, permanent actions | Secondary shape with `text-[var(--red)]`; a `--red` fill with `--on-accent` text only inside a confirm dialog |
+| Icon | Close, collapse, refresh | `w-7 h-7` or `w-8 h-8`, `rounded-[6px]`, `text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]`, 14 to 16 px Lucide icon, stroke 2 |
 
-States: hover (brighten 6%), pressed (darken 4%), focus ring, disabled (50% opacity, no pointer events), loading (spinner replaces icon; label stays).
+Labels are verbs in sentence case ("Reset layout", not "REINITIALIZE"). Disabled: `opacity-40 cursor-default` and a `title` that says why.
 
-### 3.11 Status Bar
+### 4.2 Segmented control (view switchers, graph tools)
 
-**Anatomy:** 32 px mono strip: save state · offline state · coach/AI mode.
+- Track: `flex items-center bg-[var(--bg-track)] border border-[var(--border-subtle)] rounded-[8px] p-0.5`.
+- Item: `px-2.5 py-1 rounded-[6px] flex items-center gap-1.5 text-[12px] font-medium`, 14 px icon.
+- Selected or pressed: `bg-[var(--bg-panel)] text-[var(--text-primary)] shadow-[0_0_0_1px_var(--border-subtle)]`. Others: `text-[var(--text-muted)] hover:text-[var(--text-primary)]`.
+- Text labels hide below `lg` (`hidden lg:inline`); the icon and `title` stay.
 
-**Interaction:** "Saved locally" turns to "Saving…" for writes over 300 ms and to "Not saved — retry" on a failed write (click retries). Clicking "Offline ready" opens the Data settings (backup, export). Clicking the coach mode opens AI settings. On native it also shows the last backup time.
+### 4.3 Inputs
 
-### 3.12 Coach Rail
+- Text field: `h-8 px-2.5 rounded-[8px] bg-[var(--bg-raised)] border border-[var(--border-subtle)] text-[13px] placeholder-[var(--text-faint)] focus:outline-none focus:border-[var(--accent)]`.
+- Search field: 14 px Search icon at `left-2.5`, input `pl-8`.
+- Always a `<label>`, visible or `sr-only`. Placeholders are short and plain ("Find a note").
+- Select: same box as a text field. Checkbox: the `Checkbox` component.
 
-See section 5 for full behavior. Components inside: **Noticed block**, **Do-this-now card**, **Up-next list**, **Weekly strip**, **Transparency link**.
+### 4.4 Panel
 
-### 3.13 Checkbox
+- Card: `bg-[var(--bg-panel)] rounded-[10px] border border-[var(--border-subtle)]`.
+- Header, 48 px, `px-5 border-b border-[var(--border-subtle)]`: breadcrumb left (13 px; ancestors `--text-muted`, current `font-medium`; 14 px chevron separators), then the view segmented control, pin and close icon buttons.
+- Body `px-7 py-6`, content max 760 px. Title 28/36 bold, a one-line count in 13 px `--text-muted`, then the outline.
+- A date path goes above the title in 11 px mono `--text-muted`: `Calendar / 2026 / Week 51`.
 
-18 px, 5 px radius, 1.5 px border `#6f695f`. Checked: `--success` fill with dark tick. Click, `Space` or `Cmd/Ctrl+Enter` toggles. Hit area is padded to 32 px (44 px on touch).
+### 4.5 Outline row
 
-### 3.14 Command Palette (Cmd+K)
+- Row: `flex items-start py-1 px-2 rounded-[6px] hover:bg-[var(--bg-hover)]`.
+- Focused (being edited): `bg-[var(--bg-hover)] shadow-[inset_2px_0_0_var(--accent)]`. This accent bar is how Hecate shows where you are; don't use rings on rows.
+- Selected (multi-select): `bg-[var(--bg-accent-soft)]`.
+- Controls column: chevron, bullet, checkbox (tasks only).
+- Bullets: leaf 6 px dot `--text-faint`; open parent 9 px ring `--text-muted`; collapsed parent 7 px dot with a 4 px `--bg-active` halo. Hover turns the bullet `--accent`.
+- **Row meta on the right**, in this order: supertag chips, then the due date in 11 px mono (`sun 20`), `--red` when overdue and not done. Tags never go on their own line under the text.
+- Fields sit under the row text as field pills (`FieldRow`).
+- Done: line-through, `--text-muted`, 50% opacity.
 
-**Anatomy:** centered 640 px layer, 56 px input, grouped results (Nodes, Commands, Tags, Navigation), footer with key hints.
+### 4.6 Supertag chip
 
-**Interaction:**
+`h-[20px] px-1.5 rounded-[4px] text-[12px] font-semibold`, colours from the tag tokens, label `#name`. Click opens the tag menu (anchored right); Cmd/Ctrl-click lists instances.
 
-- **Open:** `Cmd/Ctrl+K` or the sidebar button. **Close:** `Esc` or click the scrim.
-- **Typing:** fuzzy search nodes (FTS5) and commands; results update every keystroke with a 50 ms debounce. Recents show when empty.
-- **Navigation:** `↑/↓` move, `Enter` runs, `Cmd/Ctrl+Enter` opens in a side panel, `Tab` completes into a filter chip (e.g. `#task`, `in:today`).
-- **Context commands:** if a node is focused or selected, commands act on it ("Delay one day", "Set date to today", "Apply tag…", "Change status to Done"). Commands that need a value open a second step inside the palette.
-- **Create:** the last row is always "Create node …" and "Create search …".
+### 4.7 References and links
 
-### 3.15 Popovers, Menus, Toasts, Dialogs
+Inline references: `--accent` text with a 1.5 px `--accent-decoration` underline, or `ReferenceChip`. People use `--blue`. Plain links: `--accent`, underline on hover.
 
-- Popovers and menus: `--bg-side`, 1px `--border-strong`, 10 px radius, floating shadow. `Esc` or outside click closes; focus returns to the trigger.
-- Toasts: bottom center, 4–5 s, with an Undo action for reversible operations. Never stack more than 2.
-- Dialogs: only for destructive or irreversible actions (delete referenced node, delete all AI data). Primary action on the right; the destructive label is explicit ("Delete 3 references").
+### 4.8 Suggestion queue (Console)
 
-### 3.16 Table, Cards and Calendar Views
+The coach is a strip under the panels, not a side rail.
 
-- **Table:** header cells sortable (click cycles asc, desc, none); drag header edges to resize; drag headers to reorder; `+` at the right adds a column (field picker). Cells edit inline using the field-pill editors. Row click opens the node in the side panel; the leading bullet zooms in.
-- **Cards:** columns are the options of the group-by field. Drag a card across columns to change the field value (with an optimistic update and undo toast). `+ Add card` at the column bottom creates a node already tagged and set to that value.
-- **Calendar:** month, week, day toggles. Drag an item to a date to set its date field; click an empty day to create a tagged node on that date; click an item to open it in the side panel.
+- A panel-style card, `flex flex-wrap`, columns split by `border-l border-[var(--border-subtle)]`.
+- Left column (136 px): "Suggested" label, "`n` for today" in mono, refresh and collapse icon buttons.
+- Up to **three** items, equal width, min 220 px. Each item: 11 px mono meta line with the slot (`1 · now` in `--accent` for the active one, then `2`, `3`) and the duration on the right (`15 min`); title 14 px medium, one line; reason 12 px `--text-muted`, one line; actions Start (primary on the active item, secondary on the others), Later, Too big, Not for me, Note (opens the source note beside).
+- Active item background `--bg-raised`.
+- Right column (208 px, from `xl`): key hints in mono, keys in `--text-primary`, words in `--text-muted`: `enter start · d done · l later · b too big · x not for me · ? why · z undo`, then a "Week in review" link.
+- Keys work while focus is in the queue; arrow keys move between items.
+- Undo: toast above the queue for 5 s with an accent "Undo (5s)" button.
+- Empty: "Nothing suggested right now. New ones come from what you write."
 
-## 4. Navigation Model
+New coach surfaces reuse this anatomy: numbered item, mono meta line, title, reason, verb buttons, visible keys.
 
-### 4.1 Information Architecture
+### 4.9 Command bar and palette
 
-```
-Today (home)
-Library
-  ├─ Supertags → Tag definition (fields, default content, extends, instances)
-  ├─ Fields
-  └─ Commands
-Reflections (summaries, task history, weekly stats)
-Pinned nodes → Node page
-Supertag list → Instances view
-Trash
-Settings (modal)
-Node page (any node) → Backlinks panel → Side panels (up to 3)
-```
+Command bar: `h-9 max-w-[520px] rounded-[8px] bg-[var(--bg-raised)] border border-[var(--border-strong)]`, a mono `>` in `--accent`, "Search, jump to a note or run a command", `Ctrl K` on the right. The palette (Omnibar) is a floating layer: `--bg-surface`, radius 10, `--shadow-float`.
 
-### 4.2 Routing (hash-based so it works in web, PWA and Tauri)
+### 4.10 Menus, popovers, dialogs, toasts
 
-| Route | Screen |
+- Surface: `bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] shadow-[var(--shadow-float)] p-1.5`.
+- Menu item: `px-2.5 py-2 rounded-[6px] hover:bg-[var(--bg-hover)]`; title 13 px `--text-primary`, optional second line 12 px `--text-muted`.
+- Group label inside a menu: 12 px semibold `--text-muted`.
+- Close on outside click and `Esc`. Anchor to the trigger's right edge when the trigger is on the right of the screen.
+- Dialogs: 400 to 560 px wide, title 15 to 16 px semibold, body 13 px `--text-muted`, buttons right-aligned (secondary, then primary or danger). Backdrop `bg-black/60`.
+- Toasts: bottom centre above the queue, `--bg-panel`, one short sentence and at most one button.
+
+### 4.11 Sidebar
+
+- On the desk, no background of its own, no border.
+- Logo: 22 px `--text-primary` tile with a bold "H" in `--bg-app`, then "Hecate" 14 px semibold.
+- Nav item: `h-8 px-2.5 rounded-[6px] text-[13px] font-medium`, 16 px icon in `--text-muted`, optional key hint in 11 px mono `--text-faint`. Selected: `bg-[var(--bg-panel)] font-semibold shadow-[0_0_0_1px_var(--border-subtle)]`.
+- Group labels (Pinned, Recent, Supertags): 12 px semibold `--text-muted`.
+- Counts: 11 px mono `--text-faint`, right-aligned.
+
+### 4.12 Status bar
+
+28 px, transparent, 11 px mono `--text-faint`, 12 px icons in `--text-muted`. Left: where data lives and whether it's saved. Right: coach state. On a write failure it turns `--red` and offers Retry.
+
+### 4.13 Graph view
+
+- Toolbar is a panel header: breadcrumb "Workspace › Graph" and a mono stat line ("350 notes · 591 links · community view"), then a segmented control (Focus, Fit, Reset layout), a Samples menu, and a search field.
+- Canvas `--graph-bg`; nodes by tag tokens; edges `--graph-edge` at low opacity; the selected node and its edges `--accent`.
+- Overlays (legend, hints) are floating cards: `--bg-surface`, border, radius 10, `--shadow-float`, 12 px sans text.
+- Hover card: kind in 11 px mono, title 14 px medium, tag chips, "`n` links · double-click to open" in 12 px `--text-muted`.
+
+### 4.14 Table, cards, calendar views
+
+- Table: header 12 px semibold `--text-muted`, sentence case; rows 14 px with `--border-subtle` hairlines; hover `--bg-hover`; dates and numbers in mono.
+- Cards: bordered, radius 10, no shadow.
+- Calendar: today has an accent ring; days with done tasks are tinted `--green-dim`.
+
+---
+
+## 5. Building a new page or component
+
+1. **Start from the shell.** A new screen is either a panel kind (it gets a card from `Panel.tsx`) or a full page (the shell wraps it in one card). Its own root has no background colour.
+2. **Header first.** Use the 48 px panel header: breadcrumb left; tools right in this order: segmented control, menus, search.
+3. **Reuse `packages/ui`**: Checkbox, TagChip, ReferenceChip, FieldRow, CaptureBar, DatePicker, Omnibar, TableView, CardsView, CalendarView, CoachQueue. Make a new component only when none fits; put it in `packages/ui` and use tokens only.
+4. **Tokens only.** No hex, `rgb()`, Tailwind palette colours (`text-blue-500`) or named colours in components. The only exception is a fallback passed to `getComputedStyle` for canvas drawing. No new font sizes, radii or shadows.
+5. **Words:** sentence case; verbs on buttons; short plain placeholders; numbers and keys in mono; no uppercase; no "AI" in labels; no exclamation marks.
+6. **Check both themes** with the sun/moon button beside the command bar, at 1440 × 900 and at 1100 px wide, and with the keyboard only.
+7. **Design every state:** empty, loading (skeleton rows at 60% opacity, never a full-page spinner), error (inline message with Retry), overflow (long titles `truncate`; buttons never wrap).
+
+### Do and don't
+
+| Do | Don't |
 | --- | --- |
-| `#today` | Today / current Day node |
-| `#day-2026-11-03` | A specific day |
-| `#node-<id>` | Node page (zoomed) |
-| `#tag-<id>` | Tag instances view |
-| `#tagdef-<id>` | Tag definition |
-| `#library` | Library (tabs held in app state) |
-| `#reflections` | Coach history and stats |
-| `#trash` | Trash |
+| One accent-filled button per view | Several accent fills, or accent used as decoration |
+| "Reset layout" | "REINITIALIZE" |
+| Mono for `5 min`, `sun 20`, `Ctrl K` | Mono for headings, labels or sentences |
+| Group with panels and space | Stacked borders, left-border accent cards, gradients, glows |
+| Lucide icons, 14 to 16 px, stroke 2, one colour | Emoji, multicolour icons, sparkles for "smart" features |
+| `var(--…)` tokens | Hex values, palette colours, `bg-black/…` outside dialog backdrops |
+| Shadows only on floating layers | Shadows on panels or rows |
+| Tags and due date at the end of a row | Tags on a line of their own |
+| Name the source of a suggestion | Suggestions with no reason |
 
-Browser Back and Forward follow zoom and page changes. Side-panel state and view mode are stored in app state, not in the hash. Native deep links `hecate://node/<id>` map to `#node-<id>`.
+---
 
-### 4.3 Global Shortcuts
+## 6. Navigation, routes and shortcuts
+
+**Routes** (hash based; work in web, PWA and Tauri): `#/today`, `#/panels`, `#/library`, `#/calendar`, `#/graph`, `#/reflections`, `#/trash`, `#/settings`. Deep links `hecate://node/<id>` open that node in a panel.
 
 | Shortcut | Action |
 | --- | --- |
 | `Cmd/Ctrl+K` | Command palette |
-| `Alt+T` | Go to Today |
-| `G` then `L` / `R` | Library / Reflections (when not editing) |
-| `C` | Focus capture bar (when not editing) |
-| `Cmd/Ctrl+\` | Toggle sidebar |
-| `Cmd/Ctrl+Shift+\` | Toggle coach rail |
-| `Cmd/Ctrl+[` / `]` | Back / Forward |
+| `Alt+T` | Today |
+| `G` then `C` / `G` | Calendar / Graph (when not editing) |
+| `C` | Focus the capture bar (when not editing) |
+| `Cmd/Ctrl+Click` on a bullet or reference | Open beside, in a new panel (up to 3) |
+| `Cmd/Ctrl+\` | Toggle the sidebar |
+| `Cmd/Ctrl+Shift+\` | Toggle the suggestion queue |
 | `Cmd/Ctrl+Z` / `Shift+Z` | Undo / Redo |
-| `Cmd/Ctrl+Alt+1…4` | List / Table / Cards / Calendar |
-| `?` | Shortcut cheat sheet |
+| `?` | Shortcut sheet |
+| In the queue: `enter` `d` `l` `b` `x` `?` `z`, arrows | Start, done, later, too big, not for me, why, undo, move |
 
-Shortcuts that are single letters only fire when no text field has focus.
+Single-letter shortcuts fire only when no text field has focus.
 
-### 4.4 Focus Order
+---
 
-Skip link → sidebar → top bar → page header → outline rows (arrow keys roam inside the outline; `Tab` leaves it) → capture bar → coach rail → status bar. `F6` cycles landmarks.
-
-## 5. AI Coach Behavior
-
-### 5.1 Noticed Block
-
-- Shows the latest summary (max 2 sentences here; the full 120-word version lives on Reflections) and up to 3 topic pills.
-- Click a topic pill: opens a search of nodes from the digest window tagged with that topic's keywords.
-- When AI is off, the block is replaced by a single card "Turn on the Coach" with a primary button that opens the consent flow (REQ-AI-1).
-
-### 5.2 Do-This-Now Card (featured task)
-
-- The featured task is the highest-ranked pending task, shown with its duration and a rationale that contains a **reference chip** to the source note (click opens that note).
-- **Start timer:** the button becomes "Pause" with a visible countdown; the ring fills linearly. The timer continues if the user navigates away (state lives in the app shell) and shows as a small pill in the status bar. At zero: a gentle sound toggle (off by default), a native notification on desktop/mobile, and the card flips to "Nice. Mark it done?" with Done and "+5 min".
-- **Done:** the ring completes, the row is checked, the card collapses with a 240 ms animation, and the next queued task is promoted to featured. The weekly strip updates today's cell. The streak counts a day when at least one task is done.
-- **Overflow `⋯` (appears on hover):** Snooze (later today, tomorrow, next week) · Save as node (creates a `#task` with Due and a reference back) · Not for me (opens a one-tap reason: "Not interested", "Too long", "Not now") · Why this?
-- **Not for me** removes the task, shows an Undo toast, and records category feedback for the next generation (REQ-AI-7).
-
-### 5.3 Up-Next List
-
-- Each row has a checkbox, title, one-line rationale and a duration. Click the checkbox: completes it. Click the row: promotes it to featured (swapping places). Drag to reorder. The same `⋯` overflow appears on hover.
-- Maximum 4 rows visible; "Show all" opens Reflections.
-
-### 5.4 Weekly Strip
-
-- Seven day cells, filled with `--success-bg` for days with a completed task. Hover a cell: tooltip with the number of completed tasks. Click a cell: opens that day on Reflections.
-- The streak label is positive only ("4-day streak"); a broken streak shows nothing. There is no shame state.
-
-### 5.5 Refresh and Transparency
-
-- **Refresh:** regenerates the summary and tasks (limit 5/day, REQ-AI-8). While running, the rail shows skeleton cards; on failure an inline message with Retry (REQ-AI-9). The old tasks stay visible until new ones arrive.
-- **"What was sent to the AI?"** opens a side sheet showing the exact digest, window, and provider, with Copy and "Delete all AI data" actions (REQ-AI-10).
-- **Collapsing the rail** keeps timers running and shows a dot on the tab when a new suggestion is ready.
-
-### 5.6 Reflections Page
-
-List of weekly summaries (newest first), each expandable to its full text, topics, and the tasks it produced with outcomes; a stats header (completed this week, favorite categories, streak). Each summary has Pin as node and Delete.
-
-## 6. Responsive and Platform Behavior
-
-| Width | Layout |
-| --- | --- |
-| 1440+ | Full three columns as designed |
-| 1100–1439 | Same, main column max 760 and centered |
-| 760–1099 | Coach rail becomes a right slide-over opened by a top-bar button; sidebar stays |
-| Under 760 (mobile) | Single column; bottom tab bar: Today · Search · Library · Coach; sidebar becomes a drawer from the logo |
-
-**Mobile gestures:** swipe right on a row to indent, left to outdent; long-press selects; pull down on Today to refresh the coach; the capture bar docks above the keyboard with a toolbar of `#`, `[[`, `>`, `@` buttons. Targets are 44 px.
-
-**Native (Tauri v2):** custom title bar area is draggable, with traffic-light inset on macOS; the tray menu offers Quick capture and Today; the quick-capture window reuses the Capture Bar component at 480 px wide and closes on `Enter` or `Esc`; timers fire native notifications.
-
-## 7. States Catalog
+## 7. States catalog
 
 | Situation | Presentation |
 | --- | --- |
-| Empty day | Page title, then a single dashed row "Start writing, or press `C` to capture" |
-| Empty tag instances | Centered text "No #book yet" with a button "Create one" |
-| Search with no results | "Nothing matches 'x'" with "Create node 'x'" |
-| Loading | Skeleton rows at 60% opacity; never a full-page spinner |
-| Write failure | Status bar turns `#e8856a`, toast with Retry; edits stay in memory |
-| Offline AI | Inline note in the coach rail: "Coach needs a connection"; the rest of the app is unaffected |
-| First run | 4-step tour (capture, reference, tag, search) with a removable sample workspace |
+| Empty day | Title, then one dashed row: "Start writing, or press `C` to capture" |
+| Empty tag instances | Centred "No #book yet" with a secondary "Create one" button |
+| Search with no results | "Nothing matches 'x'" with "Create note 'x'" |
+| Loading | Skeleton rows at 60% opacity |
+| Write failure | Status bar turns `--red`, toast with Retry; edits stay in memory |
+| On-device model unavailable | The coach keeps working on rules; Settings says the model could not be loaded, with Retry |
+| First run | 4-step tour; a removable sample workspace from the graph's Samples menu |
 
-## 8. Implementation Notes for the Builder
+---
 
-1. Build tokens first as CSS variables (2.6), then the primitives (Button, Chip, FieldPill, Checkbox, Popover, Dialog, Toast), then composite components (OutlineRow, CaptureBar, CommandPalette, CoachRail), then screens.
-2. Only the focused row mounts an editor; all others render static HTML from the stored content tokens.
-3. Views, shortcuts and layout state live in a Zustand store; data always comes from the storage adapter, never component state.
-4. Every component ships with a Storybook story covering each state in sections 3 and 7, and a Playwright test for the click paths described here.
-5. Do not invent new colors, radii or font sizes; extend the tokens in this document first.
-6. When a behavior here conflicts with the FRD, the FRD wins for data semantics and this README wins for presentation and interaction.
+## 8. Rules for AI coding agents
+
+1. Read this file before changing anything under `apps/web/src` or `packages/ui/src`.
+2. Use the tokens and classes in sections 2 and 4. If something is missing, add a token to `apps/web/src/index.css` for **both** themes and document it here in the same change.
+3. After a UI change, run `pnpm -r test` and `pnpm --filter @hecate/web build`, and look at the screen in both themes.
+4. When the FRD and this file disagree, the FRD wins for data and behaviour; this file wins for look and interaction.

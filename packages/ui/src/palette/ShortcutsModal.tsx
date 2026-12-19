@@ -75,7 +75,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
           <X className="w-4 h-4" strokeWidth={2} />
         </button>
 
-        <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1">
+        <div className="text-[12px] font-semibold text-[var(--text-muted)] mb-1">
           Precision Keyboard Control
         </div>
         <h3 className="text-xl font-semibold mb-6 text-[var(--text-primary)]">
@@ -85,7 +85,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
         <div className="space-y-6">
           {shortcuts.map((sec) => (
             <div key={sec.section}>
-              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-subtle)] pb-1.5 mb-2.5">
+              <div className="text-[12px] font-semibold text-[var(--text-muted)] border-b border-[var(--border-subtle)] pb-1.5 mb-2.5">
                 {sec.section}
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2">

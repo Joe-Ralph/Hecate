@@ -109,7 +109,7 @@ export const CommandModal: React.FC<CommandModalProps> = ({ isOpen, commandId, o
           <X className="w-4 h-4" />
         </button>
 
-        <div className="flex items-center space-x-2 text-[11px] font-mono uppercase tracking-wider text-[var(--accent)] mb-4">
+        <div className="flex items-center space-x-2 text-[12px] font-semibold text-[var(--accent)] mb-4">
           <Terminal className="w-3.5 h-3.5" />
           <span>{commandId ? 'Edit Command' : 'New Command'}</span>
         </div>
@@ -150,7 +150,7 @@ export const CommandModal: React.FC<CommandModalProps> = ({ isOpen, commandId, o
 
           {/* Steps editor */}
           <div className="space-y-2">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+            <div className="text-[12px] font-semibold text-[var(--text-muted)]">
               Steps (run in order)
             </div>
             {steps.map((step, idx) => (

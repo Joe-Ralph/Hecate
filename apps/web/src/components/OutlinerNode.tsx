@@ -120,7 +120,7 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
             fieldType = 'options';
             fieldOptions = [
               { id: 'inbox', label: 'Inbox', color: 'var(--text-muted)' },
-              { id: 'doing', label: 'Doing', color: '#3b82f6' },
+              { id: 'doing', label: 'Doing', color: 'var(--blue)' },
               { id: 'done', label: 'Done', color: 'var(--green)' },
             ];
           } else if (lowerName === 'priority' && fieldOptions.length === 0) {
@@ -789,7 +789,7 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
                   className="absolute z-50 left-0 top-full mt-1 w-64 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[var(--shadow-float)] font-sans text-[var(--text-primary)] select-none animate-in fade-in zoom-in-95 duration-100"
                   onMouseDown={(e) => e.preventDefault()}
                 >
-                  <div className="px-2 py-1 text-[10px] font-mono text-[var(--text-faint)] uppercase tracking-wider border-b border-[var(--border-subtle)] mb-1 flex items-center justify-between">
+                  <div className="px-2 py-1 text-[12px] font-semibold text-[var(--text-faint)] border-b border-[var(--border-subtle)] mb-1 flex items-center justify-between">
                     <span>Supertags</span>
                     {currentPrefix && <span className="text-[var(--accent)]">#{currentPrefix}</span>}
                   </div>
@@ -860,7 +860,7 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
                   className="absolute z-50 left-0 top-full mt-1 w-72 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[var(--shadow-float)] font-sans text-[var(--text-primary)] select-none animate-in fade-in zoom-in-95 duration-100"
                   onMouseDown={(e) => e.preventDefault()}
                 >
-                  <div className="px-2 py-1 text-[10px] font-mono text-[var(--text-faint)] uppercase tracking-wider border-b border-[var(--border-subtle)] mb-1 flex items-center justify-between">
+                  <div className="px-2 py-1 text-[12px] font-semibold text-[var(--text-faint)] border-b border-[var(--border-subtle)] mb-1 flex items-center justify-between">
                     <span>Link Note</span>
                     {bracketState.query.trim() && (
                       <span className="text-[var(--accent)]">[[{bracketState.query.trim()}]]</span>
@@ -889,7 +889,7 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
                               {r.tags.slice(0, 2).map((t) => (
                                 <span
                                   key={t}
-                                  className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-active)] text-[var(--accent)] border border-[var(--border-strong)]"
+                                  className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-active)] text-[var(--accent)] border border-[var(--border-strong)]"
                                 >
                                   #{t}
                                 </span>
@@ -1127,7 +1127,7 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
 
             {commandMenuOpen && (
               <div className="absolute right-0 top-full mt-1 z-50 w-56 max-h-72 overflow-y-auto bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[var(--shadow-float)] space-y-0.5 animate-in fade-in zoom-in-95 duration-100">
-                <div className="px-2.5 py-1 text-[10px] font-mono text-[var(--text-faint)] uppercase tracking-wider border-b border-[var(--border-subtle)] mb-1">
+                <div className="px-2.5 py-1 text-[12px] font-semibold text-[var(--text-faint)] border-b border-[var(--border-subtle)] mb-1">
                   Commands
                 </div>
                 {BUILTIN_COMMANDS.map((c) => (

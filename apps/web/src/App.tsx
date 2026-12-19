@@ -362,7 +362,7 @@ export const App: React.FC = () => {
     return (
       <div className="w-screen h-screen flex flex-col items-center justify-center bg-[var(--bg-app)] text-[var(--text-primary)] font-sans p-6 select-none">
         <div className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--red)] rounded-[10px] p-6 text-center shadow-2xl">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--red)] mb-2">
+          <div className="text-[12px] font-semibold text-[var(--red)] mb-2">
             Storage Initialization Error
           </div>
           <div className="text-[15px] text-[var(--text-primary)] font-semibold mb-3">
@@ -387,7 +387,7 @@ export const App: React.FC = () => {
     return (
       <div className="w-screen h-screen flex flex-col items-center justify-center bg-[var(--bg-app)] text-[var(--text-primary)] font-sans">
         <div className="w-64 text-center space-y-3">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent)]">
+          <div className="text-[12px] font-semibold text-[var(--accent)]">
             Hecate Outliner
           </div>
           <AppLoader mode="cursor" label="INITIALIZING STORAGE" />

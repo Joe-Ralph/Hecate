@@ -57,13 +57,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       {/* Calendar Header */}
       <div className="flex items-center justify-between p-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
         <div className="flex items-center space-x-3">
-          <span className="text-[14px] font-medium uppercase tracking-[1.5px] text-[var(--text-primary)]">
+          <span className="text-[14px] font-medium text-[var(--text-primary)]">
             {monthNames[month]} {year}
           </span>
           <button
             type="button"
             onClick={jumpToday}
-            className="text-[10px] font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] px-2 py-0.5 border border-[var(--border-strong)] hover:border-[var(--text-primary)] cursor-pointer uppercase tracking-[1px]"
+            className="text-[12px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] px-2 py-0.5 border border-[var(--border-strong)] hover:border-[var(--text-primary)] cursor-pointer"
           >
             TODAY
           </button>
@@ -88,7 +88,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       </div>
 
       {/* Days of Week Row */}
-      <div className="grid grid-cols-7 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center text-[10px] font-mono uppercase tracking-[1.5px] text-[var(--text-faint)] py-2">
+      <div className="grid grid-cols-7 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center text-[12px] font-semibold text-[var(--text-faint)] py-2">
         {daysOfWeek.map((d) => (
           <div key={d}>{d}</div>
         ))}
@@ -142,7 +142,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   {dayNum}
                 </span>
                 {dayNodes.length > 0 && (
-                  <span className="text-[9px] font-mono text-[var(--text-faint)]">
+                  <span className="text-[11px] font-mono text-[var(--text-faint)]">
                     {dayNodes.length}
                   </span>
                 )}
@@ -170,7 +170,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   </div>
                 ))}
                 {dayNodes.length > 3 && (
-                  <div className="text-[9px] font-mono text-[var(--text-muted)] pl-1">
+                  <div className="text-[11px] font-mono text-[var(--text-muted)] pl-1">
                     +{dayNodes.length - 3} more
                   </div>
                 )}

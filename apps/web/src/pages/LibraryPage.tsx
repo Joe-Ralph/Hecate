@@ -127,7 +127,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
 
               <div className="pb-4 border-b border-[var(--border-subtle)] flex items-end justify-between">
                 <div>
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1 font-medium">
+                  <div className="text-[12px] text-[var(--text-muted)] mb-1 font-semibold">
                     Supertag Instances
                   </div>
                   <h1 className="text-[34px] font-semibold leading-[40px] tracking-[-0.01em] text-[var(--text-primary)] flex items-center space-x-3">
@@ -246,7 +246,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
           <>
             <div className="pb-4 border-b border-[var(--border-subtle)] flex items-end justify-between">
               <div>
-                <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1 font-medium">
+                <div className="text-[12px] text-[var(--text-muted)] mb-1 font-semibold">
                   Workspace Schema & Definitions
                 </div>
                 <h1 className="text-[34px] font-semibold leading-[40px] tracking-[-0.01em] text-[var(--text-primary)]">
@@ -337,7 +337,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                           <div className="text-[15px] font-medium text-[var(--text-primary)] flex items-center space-x-2">
                             <span>#{tag.content}</span>
                             {meta.showCheckbox && (
-                              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-[4px] bg-[var(--green-dim)] text-[var(--green)] border border-[var(--green)]/30">
+                              <span className="text-[11px] font-mono px-1.5 py-0.2 rounded-[4px] bg-[var(--green-dim)] text-[var(--green)] border border-[var(--green)]/30">
                                 checkbox
                               </span>
                             )}

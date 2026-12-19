@@ -452,7 +452,7 @@ export const Panel: React.FC<PanelProps> = ({
                     ]
                   : [
                       { id: 'todo', title: 'To Do', color: 'var(--text-muted)' },
-                      { id: 'doing', title: 'In Progress', color: '#3b82f6' },
+                      { id: 'doing', title: 'In Progress', color: 'var(--blue)' },
                       { id: 'done', title: 'Done', color: 'var(--green)' },
                     ]
               }
@@ -503,7 +503,7 @@ export const Panel: React.FC<PanelProps> = ({
           {/* References (backlinks) — editable in place */}
           {showBacklinks && backlinks.length > 0 && (
             <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2">
-              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="text-[12px] font-semibold text-[var(--text-muted)]">
                 Referenced by
               </div>
               <div className="space-y-1">

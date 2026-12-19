@@ -75,7 +75,7 @@ export const ReflectionCard: React.FC<ReflectionCardProps> = ({
       {/* Top Header */}
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="flex items-center gap-2 flex-wrap min-w-0">
-          <span className="text-[10px] font-mono uppercase tracking-[1.5px] px-2 py-0.5 rounded-[4px] bg-[var(--bg-hover)] text-[var(--accent)] border border-[var(--border-strong)] shrink-0">
+          <span className="text-[12px] font-semibold px-2 py-0.5 rounded-[4px] bg-[var(--bg-hover)] text-[var(--accent)] border border-[var(--border-strong)] shrink-0">
             {reflection.category}
           </span>
           <span className="text-[11px] font-mono text-[var(--text-muted)] flex items-center gap-1 shrink-0">
@@ -83,7 +83,7 @@ export const ReflectionCard: React.FC<ReflectionCardProps> = ({
             <span>{reflection.durationMin} MIN</span>
           </span>
           {reflection.kind === 'action_item' && (
-            <span className="text-[9px] font-mono uppercase tracking-wider text-[var(--text-muted)] border border-[var(--border-subtle)] px-1 py-0.2 rounded shrink-0">
+            <span className="text-[12px] font-semibold text-[var(--text-muted)] border border-[var(--border-subtle)] px-1 py-0.2 rounded shrink-0">
               {reflection.savedNodeId ? 'Task added' : 'From your notes'}
             </span>
           )}
@@ -102,14 +102,14 @@ export const ReflectionCard: React.FC<ReflectionCardProps> = ({
               />
             ) : (
               <span
-                className="text-[10px] font-mono text-[var(--accent)] px-1.5 py-0.5 bg-[var(--bg-raised)] rounded border border-[var(--border-subtle)] shrink-0"
+                className="text-[11px] font-mono text-[var(--accent)] px-1.5 py-0.5 bg-[var(--bg-raised)] rounded border border-[var(--border-subtle)] shrink-0"
                 title={`${reflection.sourceNodeIds.length} source notes linked`}
               >
                 {`${reflection.sourceNodeIds.length} sources`}
               </span>
             )
           ) : (
-            <span className="text-[10px] font-mono text-[var(--text-muted)] px-1.5 py-0.5 bg-[var(--bg-raised)] rounded border border-[var(--border-subtle)] shrink-0">
+            <span className="text-[11px] font-mono text-[var(--text-muted)] px-1.5 py-0.5 bg-[var(--bg-raised)] rounded border border-[var(--border-subtle)] shrink-0">
               General
             </span>
           )}
@@ -215,7 +215,7 @@ export const ReflectionCard: React.FC<ReflectionCardProps> = ({
       {/* Multiple Source Notes (e.g. for connect reflections linking 2+ notes) */}
       {reflection.sourceNodeIds && Array.isArray(reflection.sourceNodeIds) && reflection.sourceNodeIds.length > 1 && (
         <div className="flex items-center gap-1.5 flex-wrap my-2.5 text-[11px] text-[var(--text-muted)]">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] shrink-0">
+          <span className="text-[12px] font-semibold text-[var(--text-muted)] shrink-0">
             Sources:
           </span>
           {reflection.sourceNodeIds.map((srcId) => {
@@ -239,7 +239,7 @@ export const ReflectionCard: React.FC<ReflectionCardProps> = ({
         <div className="my-3 space-y-1.5 pt-2 border-t border-[var(--bg-hover)]">
           {reflection.steps.map((st, idx) => (
             <div key={idx} className="flex items-start gap-2 text-[12px] text-[var(--text-tertiary)] leading-relaxed">
-              <span className="w-4 h-4 rounded-full bg-[var(--bg-hover)] text-[var(--text-muted)] font-mono text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+              <span className="w-4 h-4 rounded-full bg-[var(--bg-hover)] text-[var(--text-muted)] font-mono text-[11px] flex items-center justify-center shrink-0 mt-0.5">
                 {idx + 1}
               </span>
               <span>{st}</span>
@@ -288,7 +288,7 @@ export const ReflectionCard: React.FC<ReflectionCardProps> = ({
             <button
               type="button"
               onClick={() => onStart(reflection)}
-              className="h-7 px-2.5 bg-[var(--text-primary)] text-[var(--bg-surface)] text-[10px] font-mono uppercase tracking-[1px] font-medium rounded-[5px] hover:bg-[var(--text-primary)] flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="h-7 px-2.5 bg-[var(--text-primary)] text-[var(--bg-surface)] text-[12px] font-medium rounded-[5px] hover:bg-[var(--text-primary)] flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <Play className="w-2.5 h-2.5 fill-current" />
               <span>Start</span>
@@ -299,7 +299,7 @@ export const ReflectionCard: React.FC<ReflectionCardProps> = ({
           <button
             type="button"
             onClick={() => onDone(reflection)}
-            className="h-7 px-2.5 bg-[var(--bg-raised)] border border-[var(--border-strong)] hover:border-[var(--green)]/60 text-[var(--green)] text-[10px] font-mono uppercase tracking-[1px] font-medium rounded-[5px] flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="h-7 px-2.5 bg-[var(--bg-raised)] border border-[var(--border-strong)] hover:border-[var(--green)]/60 text-[var(--green)] text-[12px] font-medium rounded-[5px] flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <Check className="w-3 h-3" strokeWidth={2.5} />
             <span>Done</span>
@@ -309,7 +309,7 @@ export const ReflectionCard: React.FC<ReflectionCardProps> = ({
           <button
             type="button"
             onClick={() => setNotesOpen(!notesOpen)}
-            className="h-7 px-2 text-[var(--text-muted)] hover:text-[var(--text-muted)] text-[10px] font-mono tracking-wider cursor-pointer"
+            className="h-7 px-2 text-[var(--text-muted)] hover:text-[var(--text-muted)] text-[11px] font-mono tracking-wider cursor-pointer"
           >
             + Notes
           </button>
@@ -333,12 +333,12 @@ export const ReflectionCard: React.FC<ReflectionCardProps> = ({
               className="absolute right-0 bottom-8 w-60 bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-2xl rounded-[10px] p-2.5 z-40 space-y-1.5"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] pb-1 border-b border-[var(--bg-hover)]">
+              <div className="flex items-center justify-between text-[12px] font-semibold text-[var(--text-muted)] pb-1 border-b border-[var(--bg-hover)]">
                 <span>Why skip?</span>
                 <button
                   type="button"
                   onClick={() => onSkip(reflection)}
-                  className="text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                  className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   Skip anyway
                 </button>

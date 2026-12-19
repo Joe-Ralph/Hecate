@@ -237,7 +237,7 @@ export const QueryBuilder: React.FC<QueryBuilderProps> = ({ query, onChange }) =
   return (
     <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[10px] space-y-3">
       <div className="flex items-center justify-between">
-        <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+        <div className="text-[12px] font-semibold text-[var(--text-muted)]">
           Query
         </div>
         <select

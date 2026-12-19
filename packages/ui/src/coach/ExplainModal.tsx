@@ -27,7 +27,7 @@ export const ExplainModal: React.FC<ExplainModalProps> = ({
   const breakdown = reflection.scoreBreakdown || {};
 
   return (
-    <div className="fixed inset-0 bg-[#000000]/70 backdrop-blur-[2px] flex items-center justify-center z-50 p-4 font-sans text-[var(--text-primary)]">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center z-50 p-4 font-sans text-[var(--text-primary)]">
       <div
         className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[12px] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
@@ -40,7 +40,7 @@ export const ExplainModal: React.FC<ExplainModalProps> = ({
             </div>
             <div>
               <h2 className="text-[14px] font-medium leading-none">Why this reflection?</h2>
-              <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider">
+              <span className="text-[12px] font-semibold text-[var(--text-muted)]">
                 Score: {(reflection.score * 100).toFixed(0)} / 100
               </span>
             </div>
@@ -59,7 +59,7 @@ export const ExplainModal: React.FC<ExplainModalProps> = ({
         <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
           {/* Reflection Title summary */}
           <div className="p-3 bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded-[8px]">
-            <div className="text-[10px] font-mono uppercase text-[var(--text-muted)] tracking-wider mb-1">
+            <div className="text-[12px] font-semibold text-[var(--text-muted)] mb-1">
               {reflection.kind} • {reflection.category} • {reflection.wording.toUpperCase()}
             </div>
             <div className="text-[13px] font-medium text-[var(--text-primary)] leading-snug">
@@ -69,7 +69,7 @@ export const ExplainModal: React.FC<ExplainModalProps> = ({
 
           {/* Score Components */}
           <div className="space-y-3">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
+            <div className="text-[12px] font-semibold text-[var(--text-muted)] flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-[var(--accent)]" />
               <span>Score Breakdown</span>
             </div>
@@ -101,7 +101,7 @@ export const ExplainModal: React.FC<ExplainModalProps> = ({
           {/* Sources Section */}
           {reflection.sourceNodeIds && reflection.sourceNodeIds.length > 0 && (
             <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
-              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
+              <div className="text-[12px] font-semibold text-[var(--text-muted)] flex items-center gap-1.5">
                 <LinkIcon className="w-3.5 h-3.5 text-[var(--green)]" />
                 <span>Source Nodes</span>
               </div>

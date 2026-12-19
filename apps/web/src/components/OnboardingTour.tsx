@@ -46,7 +46,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ onFinish }) => {
           <X className="w-4 h-4" />
         </button>
 
-        <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent)] mb-4">
+        <div className="text-[12px] font-semibold text-[var(--accent)] mb-4">
           Welcome to Hecate — {step + 1} of {STEPS.length}
         </div>
 

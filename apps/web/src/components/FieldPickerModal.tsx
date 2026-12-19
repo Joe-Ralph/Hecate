@@ -128,7 +128,7 @@ export const FieldPickerModal: React.FC<FieldPickerModalProps> = ({
                   {getFieldIcon(ftype)}
                   <span className="font-medium text-[var(--text-primary)]">{f.content}</span>
                 </div>
-                <span className="text-[11px] font-mono text-[var(--text-faint)] uppercase">
+                <span className="text-[12px] font-semibold text-[var(--text-faint)]">
                   {ftype}
                 </span>
               </div>

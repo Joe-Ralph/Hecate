@@ -59,7 +59,7 @@ export const NodePickerModal: React.FC<NodePickerModalProps> = ({
 
         <div className="max-h-60 overflow-y-auto p-1.5 space-y-0.5">
           {results.length === 0 ? (
-            <div className="py-6 text-center text-[var(--text-muted)] font-mono text-[11px] uppercase tracking-wider">
+            <div className="py-6 text-center text-[var(--text-muted)] text-[12px] font-semibold">
               No matching nodes found
             </div>
           ) : (
@@ -75,7 +75,7 @@ export const NodePickerModal: React.FC<NodePickerModalProps> = ({
                 <span className="font-medium text-[var(--text-primary)] truncate">
                   {r.content || 'Untitled'}
                 </span>
-                <span className="text-[11px] font-mono text-[var(--text-faint)] uppercase">
+                <span className="text-[12px] font-semibold text-[var(--text-faint)]">
                   {r.kind}
                 </span>
               </div>

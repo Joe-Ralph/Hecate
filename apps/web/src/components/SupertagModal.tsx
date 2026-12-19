@@ -236,7 +236,7 @@ export const SupertagModal: React.FC<SupertagModalProps> = ({
           <X className="w-4 h-4" strokeWidth={2} />
         </button>
 
-        <div className="flex items-center space-x-2 text-[11px] font-mono uppercase tracking-wider text-[var(--accent)] mb-1 font-medium">
+        <div className="flex items-center space-x-2 text-[12px] text-[var(--accent)] mb-1 font-semibold">
           <Tag className="w-3.5 h-3.5" />
           <span>{tagId ? 'Edit Supertag' : 'New Supertag'}</span>
         </div>
@@ -368,7 +368,7 @@ export const SupertagModal: React.FC<SupertagModalProps> = ({
                   >
                     <div className="flex items-center space-x-2">
                       <span className="font-medium text-[var(--text-primary)]">{f.name}</span>
-                      <span className="px-1.5 py-0.5 rounded-[4px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] font-mono text-[10px] text-[var(--text-muted)]">
+                      <span className="px-1.5 py-0.5 rounded-[4px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] font-mono text-[11px] text-[var(--text-muted)]">
                         {f.type}
                       </span>
                       {f.default && (
@@ -389,7 +389,7 @@ export const SupertagModal: React.FC<SupertagModalProps> = ({
                           )
                         }
                         title="Pinned fields show even when the node is collapsed"
-                        className={`px-1.5 py-0.5 rounded-[4px] font-mono text-[10px] border cursor-pointer ${
+                        className={`px-1.5 py-0.5 rounded-[4px] font-mono text-[11px] border cursor-pointer ${
                           f.pinned
                             ? 'bg-[var(--bg-accent-soft)] text-[var(--accent)] border-[var(--border-accent)]'
                             : 'bg-[var(--bg-surface)] text-[var(--text-faint)] border-[var(--border-subtle)]'
@@ -407,7 +407,7 @@ export const SupertagModal: React.FC<SupertagModalProps> = ({
                           )
                         }
                         title="Required fields warn when empty"
-                        className={`px-1.5 py-0.5 rounded-[4px] font-mono text-[10px] border cursor-pointer ${
+                        className={`px-1.5 py-0.5 rounded-[4px] font-mono text-[11px] border cursor-pointer ${
                           f.required
                             ? 'bg-[var(--red-dim)] text-[var(--red)] border-[var(--red)]/40'
                             : 'bg-[var(--bg-surface)] text-[var(--text-faint)] border-[var(--border-subtle)]'
@@ -432,7 +432,7 @@ export const SupertagModal: React.FC<SupertagModalProps> = ({
             {/* Inline Add Field Form */}
             {showAddField && (
               <div className="p-3 bg-[var(--bg-track)] border border-[var(--border-strong)] rounded-[8px] space-y-3 mt-2 animate-in fade-in duration-100">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                <div className="text-[12px] font-semibold text-[var(--text-muted)]">
                   Attach Field Definition
                 </div>
 

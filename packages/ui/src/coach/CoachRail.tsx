@@ -189,7 +189,7 @@ export const CoachRail: React.FC<CoachRailProps> = ({
           <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
             <div className="flex items-center space-x-2">
               <Sparkles className="w-4 h-4 text-[var(--accent)]" strokeWidth={2} />
-              <span className="font-mono text-[11px] font-medium tracking-wider text-[var(--accent)] uppercase">
+              <span className=" text-[12px] font-semibold text-[var(--accent)]">
                 Coach
               </span>
             </div>
@@ -253,9 +253,9 @@ export const CoachRail: React.FC<CoachRailProps> = ({
           {/* Slot 1: Do This Now */}
           {slot1 && (
             <section className="space-y-2">
-              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent)] flex items-center justify-between">
+              <div className="text-[12px] font-semibold text-[var(--accent)] flex items-center justify-between">
                 <span>Do This Now</span>
-                <span className="text-[10px] text-[var(--text-muted)] font-normal">Slot 1</span>
+                <span className="text-[11px] text-[var(--text-muted)] font-normal">Slot 1</span>
               </div>
 
               <ReflectionCard
@@ -276,7 +276,7 @@ export const CoachRail: React.FC<CoachRailProps> = ({
           {/* Slots 2-4: Up Next */}
           {upNext.length > 0 && (
             <section className="space-y-2.5">
-              <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="flex items-center justify-between text-[12px] font-semibold text-[var(--text-muted)]">
                 <span>Up Next</span>
                 <button
                   type="button"
@@ -311,7 +311,7 @@ export const CoachRail: React.FC<CoachRailProps> = ({
           {/* Weekly Strip */}
           <section className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
             <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
-              <span className="uppercase tracking-wider">This Week</span>
+              <span className="">This Week</span>
               {weeklyStreak > 0 && (
                 <span className="text-[var(--green)] font-medium">{weeklyStreak}-day streak</span>
               )}
@@ -325,7 +325,7 @@ export const CoachRail: React.FC<CoachRailProps> = ({
                   <div
                     key={idx}
                     title={`${day}: ${isDoneDay ? 'Reflections completed' : 'No reflections'}`}
-                    className={`h-7 rounded-[6px] flex flex-col items-center justify-center text-[10px] font-mono border transition-colors ${
+                    className={`h-7 rounded-[6px] flex flex-col items-center justify-center text-[11px] font-mono border transition-colors ${
                       isDoneDay
                         ? 'bg-[var(--green-dim)] border-[var(--green)]/30 text-[var(--green)]'
                         : 'bg-[var(--bg-raised)] border-[var(--border-subtle)] text-[var(--text-faint)]'

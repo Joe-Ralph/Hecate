@@ -305,7 +305,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Pinned Section */}
         <div className="pt-2">
-          <div className="px-2.5 pb-1 text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] flex items-center justify-between">
+          <div className="px-2.5 pb-1 text-[12px] font-semibold text-[var(--text-muted)] flex items-center justify-between">
             <span>Pinned</span>
             <Pin className="w-3 h-3 text-[var(--text-faint)]" />
           </div>
@@ -333,7 +333,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Recent Section */}
         {recentNodes.length > 0 && (
           <div className="pt-2">
-            <div className="px-2.5 pb-1 text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+            <div className="px-2.5 pb-1 text-[12px] font-semibold text-[var(--text-muted)]">
               Recent
             </div>
             <div className="space-y-0.5">
@@ -354,12 +354,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Supertags Section */}
         <div className="pt-2">
-          <div className="px-2.5 pb-1 text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] flex items-center justify-between">
+          <div className="px-2.5 pb-1 text-[12px] font-semibold text-[var(--text-muted)] flex items-center justify-between">
             <span>Supertags</span>
             <button
               type="button"
               onClick={() => onSelectNav('library')}
-              className="text-[var(--text-faint)] hover:text-[var(--text-primary)] cursor-pointer lowercase text-[10px]"
+              className="text-[var(--text-faint)] hover:text-[var(--text-primary)] cursor-pointer lowercase text-[11px]"
             >
               show all
             </button>
@@ -376,7 +376,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <span className="text-[var(--text-faint)]">#</span>
                   <span className="truncate">{tag.content}</span>
                 </div>
-                <span className="font-mono text-[10px] text-[var(--text-faint)]">
+                <span className="font-mono text-[11px] text-[var(--text-faint)]">
                   {tag.content === 'task' ? '8' : tag.content === 'book' ? '3' : '1'}
                 </span>
               </button>

@@ -58,7 +58,7 @@ export const CalendarPage: React.FC = () => {
         {/* Header */}
         <div className="pb-4 border-b border-[var(--border-subtle)] flex items-end justify-between">
           <div>
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1 font-medium">
+            <div className="text-[12px] text-[var(--text-muted)] mb-1 font-semibold">
               Daily Notes
             </div>
             <h1 className="text-[34px] font-semibold leading-[40px] tracking-[-0.01em] text-[var(--text-primary)]">

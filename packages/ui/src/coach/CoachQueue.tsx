@@ -159,10 +159,9 @@ export const CoachQueue: React.FC<CoachQueueProps> = ({
         className={`shrink-0 flex flex-wrap items-stretch rounded-[10px] bg-[var(--bg-panel)] border border-[var(--border-subtle)] overflow-hidden font-sans text-[var(--text-primary)] select-none ${className}`}
       >
         <div className="w-[136px] shrink-0 px-4 py-3 flex flex-col justify-between gap-2">
-          <div className="font-mono text-[11px] leading-[18px] text-[var(--text-muted)]">
-            SUGGESTED
-            <br />
-            <span className="text-[var(--text-primary)]">{items.length} for today</span>
+          <div className="leading-[18px]">
+            <div className="text-[12px] font-semibold text-[var(--text-muted)]">Suggested</div>
+            <div className="font-mono text-[11px] text-[var(--text-primary)]">{items.length} for today</div>
           </div>
           <div className="flex items-center gap-1 text-[var(--text-muted)]">
             <button
@@ -218,7 +217,7 @@ export const CoachQueue: React.FC<CoachQueueProps> = ({
                 <span className="flex items-center justify-between font-mono text-[11px]">
                   <span className={active ? 'text-[var(--accent)] font-medium' : 'text-[var(--text-muted)]'}>
                     {idx + 1}
-                    {active ? ' · NOW' : ''}
+                    {active ? ' · now' : ''}
                   </span>
                   <span className="text-[var(--text-muted)]">{ref.durationMin} min</span>
                 </span>

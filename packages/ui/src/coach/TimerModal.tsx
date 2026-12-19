@@ -49,7 +49,7 @@ export const TimerModal: React.FC<TimerModalProps> = ({
           <X className="w-4 h-4" strokeWidth={2} />
         </button>
 
-        <div className="text-[10px] font-mono uppercase tracking-[2px] text-[var(--text-muted)] mb-2">
+        <div className="text-[12px] font-semibold text-[var(--text-muted)] mb-2">
           FOCUS TIMER · {durationMin} MIN
         </div>
 
@@ -76,7 +76,7 @@ export const TimerModal: React.FC<TimerModalProps> = ({
             <button
               type="button"
               onClick={() => setIsActive(!isActive)}
-              className="h-8 px-3 flex items-center space-x-1.5 bg-[var(--text-primary)] text-[#000000] text-[11px] font-medium uppercase tracking-[1.5px] hover:bg-[var(--text-primary)] active:scale-98 cursor-pointer transition-transform duration-100"
+              className="h-8 px-3 flex items-center space-x-1.5 bg-[var(--text-primary)] text-[var(--bg-panel)] text-[12px] font-medium hover:bg-[var(--text-primary)] active:scale-98 cursor-pointer transition-transform duration-100"
             >
               {isActive ? (
                 <>
@@ -97,7 +97,7 @@ export const TimerModal: React.FC<TimerModalProps> = ({
                 setSecondsLeft(totalSeconds);
                 setIsActive(false);
               }}
-              className="h-8 px-3 flex items-center space-x-1.5 bg-[var(--bg-raised)] border border-[var(--border-strong)] hover:border-[var(--text-primary)] text-[var(--text-muted)] hover:text-[var(--text-primary)] text-[11px] font-medium uppercase tracking-[1.5px] active:scale-98 cursor-pointer transition-colors duration-100"
+              className="h-8 px-3 flex items-center space-x-1.5 bg-[var(--bg-raised)] border border-[var(--border-strong)] hover:border-[var(--text-primary)] text-[var(--text-muted)] hover:text-[var(--text-primary)] text-[11px] font-medium active:scale-98 cursor-pointer transition-colors duration-100"
             >
               <RotateCcw className="w-3.5 h-3.5" strokeWidth={2} />
               <span>RESET</span>
@@ -110,7 +110,7 @@ export const TimerModal: React.FC<TimerModalProps> = ({
               onComplete();
               onClose();
             }}
-            className="h-8 px-3 flex items-center space-x-1.5 bg-[var(--bg-surface)] border border-[var(--green)] hover:bg-[var(--green)]/10 text-[var(--green)] text-[11px] font-medium uppercase tracking-[1.5px] active:scale-98 cursor-pointer transition-colors duration-100"
+            className="h-8 px-3 flex items-center space-x-1.5 bg-[var(--bg-surface)] border border-[var(--green)] hover:bg-[var(--green)]/10 text-[var(--green)] text-[11px] font-medium active:scale-98 cursor-pointer transition-colors duration-100"
           >
             <Check className="w-3.5 h-3.5" strokeWidth={2} />
             <span>MARK DONE</span>

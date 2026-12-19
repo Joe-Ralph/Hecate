@@ -503,7 +503,7 @@ export const FieldRow: React.FC<FieldRowProps> = ({
               className="absolute left-0 top-full mt-1.5 z-50 w-72 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[var(--shadow-float)] font-sans text-[var(--text-primary)] select-none animate-in fade-in zoom-in-95 duration-100"
               onMouseDown={(e) => e.preventDefault()}
             >
-              <div className="px-2 py-1 text-[10px] font-mono text-[var(--text-faint)] uppercase tracking-wider border-b border-[var(--border-subtle)] mb-1 flex items-center justify-between">
+              <div className="px-2 py-1 text-[12px] font-semibold text-[var(--text-faint)] border-b border-[var(--border-subtle)] mb-1 flex items-center justify-between">
                 <span>Link Note</span>
                 {queryTrimmed && <span className="text-[var(--accent)]">[[{queryTrimmed}]]</span>}
               </div>
@@ -531,7 +531,7 @@ export const FieldRow: React.FC<FieldRowProps> = ({
                           {node.tags.slice(0, 2).map((t) => (
                             <span
                               key={t}
-                              className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-active)] text-[var(--accent)] border border-[var(--border-strong)]"
+                              className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-active)] text-[var(--accent)] border border-[var(--border-strong)]"
                             >
                               #{t}
                             </span>

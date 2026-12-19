@@ -153,7 +153,7 @@ export const Omnibar: React.FC<OmnibarProps> = ({
 
             return (
               <div key={group} className="space-y-1">
-                <div className="px-2.5 py-1 text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                <div className="px-2.5 py-1 text-[12px] font-semibold text-[var(--text-muted)]">
                   {group}
                 </div>
                 {groupItems.map((item) => {

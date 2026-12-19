@@ -107,7 +107,7 @@ export const TagPickerModal: React.FC<TagPickerModalProps> = ({
                 </div>
                 <div className="flex items-center space-x-2 text-[11px] font-mono text-[var(--text-faint)]">
                   {fieldCount > 0 && <span>{fieldCount} fields</span>}
-                  <span className="uppercase">{meta.extends?.length ? 'Extends' : 'Tag'}</span>
+                  <span className="">{meta.extends?.length ? 'Extends' : 'Tag'}</span>
                 </div>
               </div>
             );

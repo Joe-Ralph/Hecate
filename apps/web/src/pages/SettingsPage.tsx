@@ -114,7 +114,7 @@ export const SettingsPage: React.FC = () => {
     <div className="flex-1 overflow-y-auto px-8 py-6 font-sans text-[var(--text-primary)]">
       <div className="max-w-[760px] mx-auto space-y-6">
         <div className="pb-4 border-b border-[var(--border-subtle)]">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1 font-medium">
+          <div className="text-[12px] text-[var(--text-muted)] mb-1 font-semibold">
             Configuration & Preferences
           </div>
           <h1 className="text-[34px] font-semibold leading-[40px] tracking-[-0.01em] text-[var(--text-primary)]">
@@ -125,7 +125,7 @@ export const SettingsPage: React.FC = () => {
         <div className="space-y-6">
           {/* Appearance Section */}
           <section className="p-5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[10px]">
-            <h3 className="text-[13px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-4">
+            <h3 className="text-[13px] text-[var(--text-muted)] mb-4">
               Appearance
             </h3>
             <div className="flex items-center justify-between">
@@ -185,7 +185,7 @@ export const SettingsPage: React.FC = () => {
 
           {/* Coach */}
           <section className="p-5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[10px]">
-            <div className="flex items-center space-x-2 text-[13px] font-mono uppercase tracking-wider text-[var(--accent)] mb-4">
+            <div className="flex items-center space-x-2 text-[13px] text-[var(--accent)] mb-4">
               <Cpu className="w-4 h-4 text-[var(--accent)]" strokeWidth={2} />
               <span>Coach</span>
             </div>
@@ -280,7 +280,7 @@ export const SettingsPage: React.FC = () => {
 
           {desktop && (
             <section className="p-5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[10px]">
-              <h3 className="text-[13px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-4">
+              <h3 className="text-[13px] text-[var(--text-muted)] mb-4">
                 Desktop
               </h3>
 
@@ -319,7 +319,7 @@ export const SettingsPage: React.FC = () => {
 
           {/* Data & Backup Section */}
           <section className="p-5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[10px]">
-            <h3 className="text-[13px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-4">
+            <h3 className="text-[13px] text-[var(--text-muted)] mb-4">
               Local Storage & Export
             </h3>
 

@@ -176,7 +176,7 @@ export const TableView: React.FC<TableViewProps> = ({
       <div className="w-full overflow-x-auto border border-[var(--border-subtle)]">
         <table className="w-full text-left border-collapse font-sans text-[13px]">
           <thead>
-            <tr className="bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] text-[10px] font-mono uppercase tracking-[1.5px] text-[var(--text-faint)]">
+            <tr className="bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] text-[12px] font-semibold text-[var(--text-faint)]">
               <th className="py-2.5 px-3 border-r border-[var(--border-subtle)] w-12 text-center">#</th>
               {headerCell('title', 'TITLE', 'min-w-[240px]')}
               {visibleColumns.map((col) => headerCell(col.id, col.name, 'min-w-[140px]'))}
@@ -188,7 +188,7 @@ export const TableView: React.FC<TableViewProps> = ({
               <tr>
                 <td
                   colSpan={visibleColumns.length + 2}
-                  className="py-12 text-center text-[var(--text-faint)] font-mono text-[12px] uppercase tracking-[1.5px]"
+                  className="py-12 text-center text-[var(--text-faint)] text-[12px] font-semibold"
                 >
                   No items in this view
                 </td>

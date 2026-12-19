@@ -129,7 +129,7 @@ export const ReflectionsPage: React.FC = () => {
         {/* Header */}
         <div className="pb-4 border-b border-[var(--border-subtle)] flex items-end justify-between">
           <div>
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1 font-medium">
+            <div className="text-[12px] text-[var(--text-muted)] mb-1 font-semibold">
               Coach History & Metrics
             </div>
             <h1 className="text-[34px] font-semibold leading-[40px] tracking-[-0.01em] text-[var(--text-primary)]">
@@ -167,7 +167,7 @@ export const ReflectionsPage: React.FC = () => {
         {/* Stats Summary Bar */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[10px]">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1">
+            <div className="text-[12px] font-semibold text-[var(--text-muted)] mb-1">
               Done Rate
             </div>
             <div className="text-2xl font-semibold text-[var(--green)] font-mono flex items-center gap-2">
@@ -179,7 +179,7 @@ export const ReflectionsPage: React.FC = () => {
           </div>
 
           <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[10px]">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1">
+            <div className="text-[12px] font-semibold text-[var(--text-muted)] mb-1">
               Active Mutes
             </div>
             <div className="text-2xl font-semibold text-[var(--text-primary)] font-mono">
@@ -188,7 +188,7 @@ export const ReflectionsPage: React.FC = () => {
           </div>
 
           <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[10px]">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1">
+            <div className="text-[12px] font-semibold text-[var(--text-muted)] mb-1">
               Tracked Kinds
             </div>
             <div className="text-2xl font-semibold text-[var(--accent)] font-mono">
@@ -200,7 +200,7 @@ export const ReflectionsPage: React.FC = () => {
         {/* Weekly coach stats */}
         <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[10px] flex items-center justify-between">
           <div>
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1">
+            <div className="text-[12px] font-semibold text-[var(--text-muted)] mb-1">
               This Week's Mini-Tasks
             </div>
             <div className="text-2xl font-semibold text-[var(--green)] font-mono">
@@ -208,7 +208,7 @@ export const ReflectionsPage: React.FC = () => {
             </div>
           </div>
           <div className="text-right">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1">
+            <div className="text-[12px] font-semibold text-[var(--text-muted)] mb-1">
               Streak
             </div>
             <div className="text-2xl font-semibold text-[var(--gold)] font-mono">
@@ -223,7 +223,7 @@ export const ReflectionsPage: React.FC = () => {
             {/* Rollups Section */}
             <section className="space-y-3">
               <div className="flex items-center justify-between">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                <div className="text-[12px] font-semibold text-[var(--text-muted)]">
                   Rollups & Syntheses (Section 12)
                 </div>
                 <div className="flex items-center gap-1 text-[11px] font-mono">
@@ -232,7 +232,7 @@ export const ReflectionsPage: React.FC = () => {
                       key={p}
                       type="button"
                       onClick={() => setSelectedPeriod(p)}
-                      className={`px-2 py-0.5 rounded cursor-pointer uppercase ${
+                      className={`px-2 py-0.5 rounded cursor-pointer ${
                         selectedPeriod === p
                           ? 'bg-[var(--bg-hover)] text-[var(--accent)] border border-[var(--border-strong)]'
                           : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -292,7 +292,7 @@ export const ReflectionsPage: React.FC = () => {
 
             {/* Reflection Event Log */}
             <section className="space-y-3 pt-4 border-t border-[var(--border-subtle)]">
-              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="text-[12px] font-semibold text-[var(--text-muted)]">
                 Recent Reflection Cards
               </div>
 
@@ -304,10 +304,10 @@ export const ReflectionsPage: React.FC = () => {
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-[10px] font-mono uppercase px-1.5 py-0.2 bg-[var(--bg-hover)] rounded text-[var(--accent)] border border-[var(--border-strong)]">
+                        <span className="text-[12px] font-semibold px-1.5 py-0.2 bg-[var(--bg-hover)] rounded text-[var(--accent)] border border-[var(--border-strong)]">
                           {ref.kind}
                         </span>
-                        <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                        <span className="text-[11px] font-mono text-[var(--text-muted)]">
                           {ref.durationMin}m • {ref.category}
                         </span>
                       </div>
@@ -356,7 +356,7 @@ export const ReflectionsPage: React.FC = () => {
             {/* Mutes Section */}
             <section className="space-y-3">
               <div className="flex items-center justify-between">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
+                <div className="text-[12px] font-semibold text-[var(--text-muted)] flex items-center gap-1.5">
                   <VolumeX className="w-3.5 h-3.5 text-[var(--red)]" />
                   <span>Active Mutes ({mutes.length})</span>
                 </div>
@@ -399,14 +399,14 @@ export const ReflectionsPage: React.FC = () => {
 
             {/* Kind Preferences Table (Section 10.4) */}
             <section className="space-y-3 pt-4 border-t border-[var(--border-subtle)]">
-              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
+              <div className="text-[12px] font-semibold text-[var(--text-muted)] flex items-center gap-1.5">
                 <TrendingUp className="w-3.5 h-3.5 text-[var(--green)]" />
                 <span>Kind Preferences & Completion Rates</span>
               </div>
 
               <div className="overflow-x-auto border border-[var(--border-subtle)] rounded-[10px] bg-[var(--bg-surface)]">
                 <table className="w-full text-left text-[12px] font-mono">
-                  <thead className="bg-[var(--bg-raised)] border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-[11px] uppercase">
+                  <thead className="bg-[var(--bg-raised)] border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-[11px]">
                     <tr>
                       <th className="py-2.5 px-3">Kind</th>
                       <th className="py-2.5 px-3 text-right">Shown</th>

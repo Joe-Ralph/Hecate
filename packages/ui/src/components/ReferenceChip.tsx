@@ -63,7 +63,7 @@ export const ReferenceChip: React.FC<ReferenceChipProps> = ({
         }}
         className={
           variant === 'chip'
-            ? 'inline-flex items-center gap-1 min-w-0 max-w-full text-[10px] font-mono text-[var(--accent)] hover:text-[var(--text-primary)] bg-[var(--bg-raised)] hover:bg-[var(--bg-hover)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)] hover:border-[var(--border-accent)] transition-colors cursor-pointer'
+            ? 'inline-flex items-center gap-1 min-w-0 max-w-full text-[11px] font-mono text-[var(--accent)] hover:text-[var(--text-primary)] bg-[var(--bg-raised)] hover:bg-[var(--bg-hover)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)] hover:border-[var(--border-accent)] transition-colors cursor-pointer'
             : 'inline-flex items-center min-w-0 max-w-full text-[var(--accent)] hover:text-[var(--text-primary)] underline decoration-[var(--accent-decoration)] decoration-dashed underline-offset-4 font-normal transition-colors duration-120 cursor-pointer'
         }
         title={`${displayTitle} (Click to open, Cmd+Click for side panel)`}
@@ -79,7 +79,7 @@ export const ReferenceChip: React.FC<ReferenceChipProps> = ({
           className="absolute z-50 left-0 bottom-full mb-2 w-72 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-3 font-sans shadow-[var(--shadow-float)] pointer-events-none animate-in fade-in duration-140"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="text-[11px] text-[var(--text-muted)] font-mono uppercase tracking-wider border-b border-[var(--border-subtle)] pb-1 mb-2">
+          <div className="text-[12px] font-semibold text-[var(--text-muted)] border-b border-[var(--border-subtle)] pb-1 mb-2">
             Reference Preview
           </div>
           <div className="text-[14px] text-[var(--text-primary)] font-medium mb-1">
