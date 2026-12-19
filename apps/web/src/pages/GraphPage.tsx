@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useWorkspaceStore } from '../store/workspaceStore';
 import { AppLoader } from '@hecate/ui';
+import { ChevronDown, ChevronRight, Crosshair, Database, Maximize2, RotateCcw, Search } from 'lucide-react';
 import { buildGraphData, neighborhood, GraphData, GraphNode } from '../components/graph/layout';
 import { detectCommunities, CommunityMap } from '../components/graph/communities';
 import { ForceEngine } from '../components/graph/physics';
@@ -20,6 +21,21 @@ export const GraphPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [sampleState, setSampleState] = useState<'idle' | 'loading' | 'done'>('idle');
   const [sampleXLState, setSampleXLState] = useState<'idle' | 'loading' | 'done'>('idle');
+  const [samplesOpen, setSamplesOpen] = useState(false);
+  const samplesRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!samplesOpen) return;
+    const close = (e: MouseEvent) => {
+      if (samplesRef.current && !samplesRef.current.contains(e.target as Node)) setSamplesOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSamplesOpen(false);
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [samplesOpen]);
   const [reinitCount, setReinitCount] = useState(0);
   const [initializing, setInitializing] = useState(true);
 
@@ -310,92 +326,129 @@ export const GraphPage: React.FC = () => {
       .slice(0, 5);
   }, [data]);
 
-  const zoomLabel = transform.k < 0.6 ? 'UNIVERSE' : transform.k < 1.5 ? 'COMMUNITY' : 'DETAILS';
+  const zoomLabel = transform.k < 0.6 ? 'overview' : transform.k < 1.5 ? 'community' : 'detail';
 
   return (
-    <div className="flex-1 min-w-0 h-full flex flex-col bg-[var(--bg-app)] text-[var(--text-primary)] font-sans overflow-hidden">
-      {/* Top bar */}
-      <div className="h-14 px-6 border-b border-[var(--border-subtle)] flex items-center justify-between shrink-0 select-none">
-        <div className="flex items-center space-x-2 text-[13px]">
+    <div className="flex-1 min-w-0 h-full flex flex-col text-[var(--text-primary)] font-sans overflow-hidden">
+      {/* Top bar, same shape as a panel header */}
+      <div className="h-12 px-5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-4 shrink-0 select-none">
+        <div className="flex items-center gap-2 text-[13px] min-w-0">
           <span className="text-[var(--text-muted)]">Workspace</span>
-          <span className="text-[var(--text-faint)]">/</span>
+          <ChevronRight className="w-3.5 h-3.5 text-[var(--text-faint)] shrink-0" strokeWidth={2} />
           <span className="font-medium text-[var(--text-primary)]">Graph</span>
-          <span className="text-[11px] font-mono text-[var(--text-faint)] ml-3">
-            {data?.nodes.length || 0} nodes · {data?.links.length || 0} links · {zoomLabel}
+          <span className="text-[11px] font-mono text-[var(--text-muted)] ml-2 truncate">
+            {data?.nodes.length || 0} notes · {data?.links.length || 0} links · {zoomLabel} view
           </span>
         </div>
-        <div className="flex items-center space-x-2">
-          <button
-            type="button"
-            onClick={async () => {
-              setSampleState('loading');
-              await store.loadSampleGraphData();
-              setSampleState('done');
-            }}
-            disabled={sampleState !== 'idle'}
-            title="Loads a large demo cluster under 'Sample Workspace' (delete that node to remove it)"
-            className="h-7 px-2.5 rounded-[6px] text-[11px] font-mono bg-[var(--bg-accent-soft)] text-[var(--accent)] border border-[var(--border-accent)] hover:opacity-85 cursor-pointer disabled:opacity-50"
-          >
-            {sampleState === 'idle' ? 'SAMPLE DATA' : sampleState === 'loading' ? 'LOADING…' : 'SAMPLE LOADED'}
-          </button>
-          <button
-            type="button"
-            onClick={async () => {
-              setSampleXLState('loading');
-              await store.loadSampleGraphData('xl');
-              setSampleXLState('done');
-            }}
-            disabled={sampleXLState !== 'idle'}
-            title="Loads ~2,000 nodes and ~1,500 links under 'Sample Workspace XL' (delete that node to remove it)"
-            className="h-7 px-2.5 rounded-[6px] text-[11px] font-mono bg-[var(--bg-raised)] text-[var(--text-muted)] border border-[var(--border-strong)] hover:text-[var(--accent)] hover:border-[var(--border-accent)] cursor-pointer disabled:opacity-50"
-          >
-            {sampleXLState === 'idle' ? 'SAMPLE XL' : sampleXLState === 'loading' ? 'LOADING…' : 'XL LOADED'}
-          </button>
-          <button
-            type="button"
-            onClick={() => selectedId && setFocusMode(!focusMode)}
-            disabled={!selectedId}
-            className={`h-7 px-2.5 rounded-[6px] text-[11px] font-mono border cursor-pointer transition-colors ${
-              focusMode
-                ? 'bg-[var(--bg-accent-soft)] text-[var(--accent)] border-[var(--border-accent)]'
-                : 'bg-[var(--bg-raised)] text-[var(--text-muted)] border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-            } disabled:opacity-40`}
-          >
-            {focusMode ? 'FOCUS ON' : 'FOCUS'}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              discardSavedRef.current = true;
-              setReinitCount((c) => c + 1);
-            }}
-            title="Discard the saved layout and all pins, then lay the graph out again from scratch"
-            className="h-7 px-2.5 rounded-[6px] text-[11px] font-mono bg-[var(--bg-raised)] text-[var(--text-muted)] border border-[var(--border-strong)] hover:text-[var(--accent)] hover:border-[var(--border-accent)] cursor-pointer"
-          >
-            REINITIALIZE
-          </button>
-          <button
-            type="button"
-            onClick={fitToView}
-            className="h-7 px-2.5 rounded-[6px] text-[11px] font-mono bg-[var(--bg-raised)] text-[var(--text-muted)] border border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
-          >
-            FIT VIEW
-          </button>
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search nodes…"
-            className="h-7 px-2.5 w-44 bg-[var(--bg-raised)] border border-[var(--border-strong)] rounded-[6px] text-[12px] text-[var(--text-primary)] placeholder-[var(--text-faint)] focus:outline-none focus:border-[var(--accent)]"
-          />
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center bg-[var(--bg-track)] border border-[var(--border-subtle)] rounded-[8px] p-0.5">
+            <button
+              type="button"
+              onClick={() => selectedId && setFocusMode(!focusMode)}
+              disabled={!selectedId}
+              aria-pressed={focusMode}
+              title={selectedId ? 'Show only the selected note and its neighbours' : 'Select a note first'}
+              className={`px-2.5 py-1 rounded-[6px] flex items-center gap-1.5 text-[12px] font-medium transition-colors cursor-pointer disabled:cursor-default disabled:opacity-40 ${
+                focusMode
+                  ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] shadow-[0_0_0_1px_var(--border-subtle)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <Crosshair className="w-3.5 h-3.5" strokeWidth={2} />
+              <span className="hidden lg:inline">Focus</span>
+            </button>
+            <button
+              type="button"
+              onClick={fitToView}
+              title="Fit the whole graph in view"
+              className="px-2.5 py-1 rounded-[6px] flex items-center gap-1.5 text-[12px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+            >
+              <Maximize2 className="w-3.5 h-3.5" strokeWidth={2} />
+              <span className="hidden lg:inline">Fit</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                discardSavedRef.current = true;
+                setReinitCount((c) => c + 1);
+              }}
+              title="Discard the saved layout and all pins, then lay the graph out again from scratch"
+              className="px-2.5 py-1 rounded-[6px] flex items-center gap-1.5 text-[12px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5" strokeWidth={2} />
+              <span className="hidden lg:inline">Reset layout</span>
+            </button>
+          </div>
+
+          <div className="relative" ref={samplesRef}>
+            <button
+              type="button"
+              onClick={() => setSamplesOpen((o) => !o)}
+              aria-expanded={samplesOpen}
+              title="Add demo notes to try the graph"
+              className="h-8 px-2.5 rounded-[8px] flex items-center gap-1.5 text-[12px] font-medium border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer transition-colors"
+            >
+              <Database className="w-3.5 h-3.5" strokeWidth={2} />
+              <span className="hidden lg:inline">Samples</span>
+              <ChevronDown className="w-3.5 h-3.5" strokeWidth={2} />
+            </button>
+            {samplesOpen && (
+              <div className="absolute right-0 top-full mt-1.5 z-50 w-64 p-1.5 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] shadow-[var(--shadow-float)]">
+                <button
+                  type="button"
+                  disabled={sampleState !== 'idle'}
+                  onClick={async () => {
+                    setSampleState('loading');
+                    await store.loadSampleGraphData();
+                    setSampleState('done');
+                    setSamplesOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-2 rounded-[6px] hover:bg-[var(--bg-hover)] cursor-pointer disabled:cursor-default disabled:opacity-60"
+                >
+                  <span className="block text-[13px] text-[var(--text-primary)]">
+                    {sampleState === 'idle' ? 'Add sample workspace' : sampleState === 'loading' ? 'Adding…' : 'Sample workspace added'}
+                  </span>
+                  <span className="block text-[12px] text-[var(--text-muted)]">About 350 notes. Delete “Sample Workspace” to remove it.</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={sampleXLState !== 'idle'}
+                  onClick={async () => {
+                    setSampleXLState('loading');
+                    await store.loadSampleGraphData('xl');
+                    setSampleXLState('done');
+                    setSamplesOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-2 rounded-[6px] hover:bg-[var(--bg-hover)] cursor-pointer disabled:cursor-default disabled:opacity-60"
+                >
+                  <span className="block text-[13px] text-[var(--text-primary)]">
+                    {sampleXLState === 'idle' ? 'Add large sample' : sampleXLState === 'loading' ? 'Adding…' : 'Large sample added'}
+                  </span>
+                  <span className="block text-[12px] text-[var(--text-muted)]">About 2,000 notes, to test speed. Delete “Sample Workspace XL” to remove it.</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          <label className="relative block">
+            <span className="sr-only">Search notes in the graph</span>
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-faint)] pointer-events-none" strokeWidth={2} />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Find a note"
+              className="h-8 pl-8 pr-2.5 w-48 bg-[var(--bg-raised)] border border-[var(--border-subtle)] rounded-[8px] text-[13px] text-[var(--text-primary)] placeholder-[var(--text-faint)] focus:outline-none focus:border-[var(--accent)]"
+            />
+          </label>
         </div>
       </div>
 
       {/* Canvas */}
       <div ref={containerRef} className="relative flex-1 overflow-hidden">
         {initializing && (
-          <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#100F12]">
-            <AppLoader mode="cursor" label="PREPARING GRAPH" />
+          <div className="absolute inset-0 z-30 flex items-center justify-center bg-[var(--graph-bg)]">
+            <AppLoader mode="cursor" label="Preparing graph" />
           </div>
         )}
         <canvas
@@ -497,7 +550,7 @@ export const GraphPage: React.FC = () => {
         {/* Hover preview card */}
         {hovered && (
           <div
-            className="absolute z-40 pointer-events-none w-64 p-3 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] shadow-2xl"
+            className="absolute z-40 pointer-events-none w-64 p-3 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] shadow-[var(--shadow-float)]"
             style={{
               left: Math.min(
                 hovered.x - (containerRef.current?.getBoundingClientRect().left || 0) + 14,
@@ -506,7 +559,7 @@ export const GraphPage: React.FC = () => {
               top: hovered.y - (containerRef.current?.getBoundingClientRect().top || 0) + 14,
             }}
           >
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-faint)] border-b border-[var(--border-subtle)] pb-1 mb-1.5">
+            <div className="text-[11px] font-mono text-[var(--text-muted)] border-b border-[var(--border-subtle)] pb-1 mb-1.5">
               {hovered.node.kind}
             </div>
             <div className="text-[14px] font-medium text-[var(--text-primary)] leading-snug">
@@ -517,21 +570,21 @@ export const GraphPage: React.FC = () => {
                 {hovered.node.tagNames.map((t) => (
                   <span
                     key={t}
-                    className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-accent-soft)] text-[var(--accent)]"
+                    className="text-[12px] font-semibold px-1.5 h-[20px] inline-flex items-center rounded-[4px] bg-[var(--bg-accent-soft)] text-[var(--accent)]"
                   >
                     #{t}
                   </span>
                 ))}
               </div>
             )}
-            <div className="text-[11px] font-mono text-[var(--text-faint)] mt-2">
+            <div className="text-[12px] text-[var(--text-muted)] mt-2">
               {hovered.node.degree} links · double-click to open
             </div>
           </div>
         )}
 
         {/* Legend / filter chips */}
-        <div className="absolute left-4 bottom-4 p-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[10px] select-none">
+        <div className="absolute left-4 bottom-4 px-3 py-2.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[10px] shadow-[var(--shadow-float)] select-none">
           <div className="flex items-center space-x-3">
             {topTags.map(([name, count]) => (
               <button
@@ -540,7 +593,7 @@ export const GraphPage: React.FC = () => {
                 onClick={() => {
                   setActiveTag(activeTag === name ? null : name);
                 }}
-                className={`flex items-center space-x-1.5 text-[11px] cursor-pointer transition-opacity ${
+                className={`flex items-center space-x-1.5 text-[12px] cursor-pointer transition-opacity ${
                   activeTag && activeTag !== name ? 'opacity-40' : ''
                 }`}
               >
@@ -564,18 +617,18 @@ export const GraphPage: React.FC = () => {
                 </span>
               </button>
             ))}
-            <span className="flex items-center space-x-1.5 text-[11px]">
-              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#9a948a' }} />
+            <span className="flex items-center space-x-1.5 text-[12px]">
+              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'var(--graph-node)' }} />
               <span className="text-[var(--text-secondary)]">other</span>
             </span>
           </div>
-          <div className="text-[9.5px] font-mono text-[var(--text-faint)] mt-2">
-            NEBULA · COMMUNITIES FROM RELATIONSHIPS · SETTLES AT REST
+          <div className="text-[11px] text-[var(--text-muted)] mt-1.5">
+            Click a tag to show only its notes. Groups come from how notes link.
           </div>
         </div>
 
-        <div className="absolute right-4 bottom-4 text-[10px] font-mono text-[var(--text-faint)] select-none">
-          drag pan · scroll zoom · drag node to pin · right-click unpins · click selects · double-click opens
+        <div className="absolute right-4 bottom-4 px-2.5 py-1.5 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[11px] font-mono text-[var(--text-muted)] select-none hidden xl:block">
+          drag to pan · scroll to zoom · drag a note to pin · right-click unpins · double-click opens
         </div>
       </div>
     </div>
