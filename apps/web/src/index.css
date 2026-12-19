@@ -44,6 +44,9 @@
   --tag-person-text: #8db8e8;
   --tag-person-bg: #1a2533;
   --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.55);
+  --graph-bg: #0f1110;
+  --graph-edge: #8c8981;
+  --graph-node: #8c8981;
 
   /* Aliases used by the design system */
   --bg: var(--bg-app);
@@ -126,6 +129,9 @@
   --tag-person-text: #2f5fa7;
   --tag-person-bg: #e5edf8;
   --shadow-float: 0 12px 32px rgba(21, 25, 29, 0.16);
+  --graph-bg: #f7f8f9;
+  --graph-edge: #2c333a;
+  --graph-node: #6e7883;
 
   color-scheme: light;
 }

@@ -81,6 +81,7 @@ export const GraphPage: React.FC = () => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const css = getComputedStyle(document.documentElement);
+    const cssVar = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
     drawGraph(ctx, {
       data,
       positions: engine.positions,
@@ -101,11 +102,33 @@ export const GraphPage: React.FC = () => {
       stardust: stardustRef.current,
       width: w,
       height: h,
-      accent: css.getPropertyValue('--accent').trim() || '#c4b2ff',
-      textColor: css.getPropertyValue('--text-secondary').trim() || '#d8d2c8',
+      accent: cssVar('--accent', '#f0a23b'),
+      textColor: cssVar('--text-secondary', '#cfccc5'),
+      palette: {
+        background: cssVar('--graph-bg', '#0f1110'),
+        edge: cssVar('--graph-edge', '#8c8981'),
+        defaultNode: cssVar('--graph-node', '#8c8981'),
+        tags: {
+          task: cssVar('--tag-task-text', '#7fc48a'),
+          habit: cssVar('--tag-task-text', '#7fc48a'),
+          book: cssVar('--tag-book-text', '#e2b866'),
+          goal: cssVar('--tag-book-text', '#e2b866'),
+          person: cssVar('--tag-person-text', '#8db8e8'),
+          project: cssVar('--blue', '#8db8e8'),
+          meeting: cssVar('--red', '#e8856a'),
+          idea: cssVar('--accent', '#f0a23b'),
+        },
+      },
     });
   }, [data, transform, hovered, selectedId, focusMode, activeTag, search]);
   drawRef.current = draw;
+
+  // Repaint the canvas when the light/dark theme is switched
+  useEffect(() => {
+    const obs = new MutationObserver(() => drawRef.current?.());
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style'] });
+    return () => obs.disconnect();
+  }, []);
 
   /**
    * Stores the current positions and pins so the next visit starts from them.
@@ -525,9 +548,15 @@ export const GraphPage: React.FC = () => {
                   className="w-2.5 h-2.5 rounded-full"
                   style={{
                     backgroundColor:
-                      { task: '#8fd18b', book: '#e8b86a', person: '#8cc4f0', meeting: '#e8856a' }[
-                        name
-                      ] || '#c4b2ff',
+                      {
+                        task: 'var(--tag-task-text)',
+                        habit: 'var(--tag-task-text)',
+                        book: 'var(--tag-book-text)',
+                        goal: 'var(--tag-book-text)',
+                        person: 'var(--tag-person-text)',
+                        project: 'var(--blue)',
+                        meeting: 'var(--red)',
+                      }[name] || 'var(--accent)',
                   }}
                 />
                 <span className="text-[var(--text-secondary)]">

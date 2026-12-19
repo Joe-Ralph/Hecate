@@ -31,6 +31,15 @@ export interface RenderState {
   height: number;
   accent: string;
   textColor: string;
+  /** Theme colours read from CSS variables; the dark defaults below apply without it. */
+  palette?: GraphPalette;
+}
+
+export interface GraphPalette {
+  background: string;
+  edge: string;
+  defaultNode: string;
+  tags: Record<string, string>;
 }
 
 const TAG_COLORS: Record<string, string> = {
@@ -46,12 +55,17 @@ const TAG_COLORS: Record<string, string> = {
 const DEFAULT_NODE = '#9a948a';
 const EDGE_GREY = '#9aa3a8';
 
-export function nodeColor(n: { kind: string; tagNames: string[]; hasChildren: boolean }, accent: string): string {
+export function nodeColor(
+  n: { kind: string; tagNames: string[]; hasChildren: boolean },
+  accent: string,
+  palette?: GraphPalette
+): string {
   if (n.kind === 'day') return accent;
+  const tags = palette?.tags ?? TAG_COLORS;
   for (const t of n.tagNames) {
-    if (TAG_COLORS[t]) return TAG_COLORS[t];
+    if (tags[t]) return tags[t];
   }
-  return DEFAULT_NODE;
+  return palette?.defaultNode ?? DEFAULT_NODE;
 }
 
 function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
@@ -64,11 +78,11 @@ function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, co
 export function drawGraph(ctx: CanvasRenderingContext2D, state: RenderState) {
   const {
     data, positions, communities, transform, hoveredId, selectedId,
-    focusSet, pinned, activeTag, searchMatches, stardust, width, height, accent, textColor,
+    focusSet, pinned, activeTag, searchMatches, stardust, width, height, accent, textColor, palette,
   } = state;
 
-  // Warm charcoal background (graph-specific per visual direction)
-  ctx.fillStyle = '#100F12';
+  // Graph background follows the theme (deep graphite in dark, near-white in light)
+  ctx.fillStyle = palette?.background ?? '#100F12';
   ctx.fillRect(0, 0, width, height);
 
   ctx.save();
@@ -110,13 +124,13 @@ export function drawGraph(ctx: CanvasRenderingContext2D, state: RenderState) {
 
     // Parent/child links are structure, not statements: keep them quieter
     let alpha = l.kind === 'hierarchy' ? 0.08 : crossCommunity ? 0.2 : 0.11;
-    let color = EDGE_GREY;
+    let color = palette?.edge ?? EDGE_GREY;
     if (isSelected) {
       alpha = 0.85;
       color = accent;
     } else if (isHovered) {
       alpha = 0.75;
-      color = nodeColor(nodeById.get(l.source)!, accent);
+      color = nodeColor(nodeById.get(l.source)!, accent, palette);
     }
     ctx.globalAlpha = alpha * dim;
     ctx.strokeStyle = color;
@@ -133,7 +147,7 @@ export function drawGraph(ctx: CanvasRenderingContext2D, state: RenderState) {
     const p = positions.get(n.id);
     if (!p) continue;
     const dim = dimmed(n.id);
-    const color = nodeColor(n, accent);
+    const color = nodeColor(n, accent, palette);
     const isSelected = selectedId === n.id;
     const isHovered = hoveredId === n.id;
     const isHub = n.degree >= 6;
