@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { nodeLabel } from '../lib/dayLabel';
 import {
   List,
   Table as TableIcon,
@@ -58,7 +59,7 @@ export const Panel: React.FC<PanelProps> = ({
   const [children, setChildren] = useState<NodeRecord[]>([]);
   const [backlinks, setBacklinks] = useState<NodeRecord[]>([]);
   const [focusedNodeId, setFocusedNodeId] = useState<string | null>(null);
-  const [crumbs, setCrumbs] = useState<Array<{ id: string; content: string }>>([]);
+  const [crumbs, setCrumbs] = useState<Array<{ id: string; content: string; kind?: string }>>([]);
   const [showBacklinks, setShowBacklinks] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const isSearchPanel = rootNode?.kind === 'search';
@@ -128,7 +129,7 @@ export const Panel: React.FC<PanelProps> = ({
         setCrumbs(
           crumbNodes
             .filter((n): n is NodeRecord => Boolean(n))
-            .map((n) => ({ id: n.id, content: n.content }))
+            .map((n) => ({ id: n.id, content: n.content, kind: n.kind }))
         );
       }
     }
@@ -232,7 +233,7 @@ export const Panel: React.FC<PanelProps> = ({
               <ChevronRight className="w-3.5 h-3.5 text-[var(--text-faint)] shrink-0" strokeWidth={2} />
               {idx === crumbs.length - 1 ? (
                 <span className="font-medium text-[var(--text-primary)] truncate">
-                  {show(c.content) || 'Untitled'}
+                  {nodeLabel(c, show(c.content)) || 'Untitled'}
                 </span>
               ) : (
                 <button
@@ -240,7 +241,7 @@ export const Panel: React.FC<PanelProps> = ({
                   onClick={() => store.zoomToDepth(panelIndex, idx)}
                   className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors truncate"
                 >
-                  {show(c.content) || 'Untitled'}
+                  {nodeLabel(c, show(c.content)) || 'Untitled'}
                 </button>
               )}
             </React.Fragment>

@@ -48,6 +48,18 @@ export type Operation =
       after: string;
     }
   | {
+      /** A note was created; undo removes it, redo brings it back. */
+      type: 'createNode';
+      nodeId: string;
+    }
+  | {
+      /** A note went to Trash; undo restores it and the notes that linked to it. */
+      type: 'deleteNode';
+      nodeId: string;
+      /** Content of notes whose links to it were turned into plain text on delete */
+      linkingBefore: Array<{ nodeId: string; content: string }>;
+    }
+  | {
       type: 'batch';
       operations: Operation[];
       description?: string;
@@ -146,6 +158,11 @@ export class UndoStack {
           nodeId: op.nodeId,
           tagId: op.tagId,
         };
+      case 'createNode':
+        // There is no inverse operation type for creation; callers undo it by deleting
+        return op;
+      case 'deleteNode':
+        return op;
       case 'setFieldValue':
         return {
           type: 'setFieldValue',

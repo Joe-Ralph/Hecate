@@ -226,6 +226,7 @@ export class NodeRepository {
     const refCount = refs.length;
 
     // Convert references to plain text snapshots per REQ-3.3 Invariant 2
+    const unlinked: Array<{ nodeId: string; before: string; after: string }> = [];
     for (const r of refs) {
       const source = await this.getById(r.source_node_id);
       if (source && source.content) {
@@ -239,8 +240,14 @@ export class NodeRepository {
             'UPDATE node SET content = ?, updated_at = ? WHERE id = ?',
             [updated, now, source.id]
           );
+          unlinked.push({ nodeId: source.id, before: source.content, after: updated });
         }
       }
+    }
+    // Remember the links so restoring from Trash can put them back
+    if (unlinked.length > 0) {
+      const meta = { ...((target as any).meta ?? {}), trashedLinks: unlinked };
+      await this.adapter.execute('UPDATE node SET meta = ? WHERE id = ?', [JSON.stringify(meta), nodeId]);
     }
 
     // Clean up ref table
@@ -252,8 +259,9 @@ export class NodeRepository {
     // Soft delete target node and its subtrees to trash
     const allIds = [nodeId, ...(await this.getDescendantIds(nodeId))];
     for (const id of allIds) {
+      // A child already in Trash keeps its own deletion time, so restoring the parent leaves it there
       await this.adapter.execute(
-        'UPDATE node SET deleted_at = ?, updated_at = ? WHERE id = ?',
+        'UPDATE node SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
         [now, now, id]
       );
     }
@@ -261,20 +269,50 @@ export class NodeRepository {
     return { refCount, permanentlyDeleted: false };
   }
 
+  /**
+   * What the person deleted: only the top of each deleted subtree. Children
+   * that went to Trash with their parent come back when the parent does, so
+   * listing them too made Trash show one entry per child.
+   */
   async getTrash(): Promise<NodeRecord[]> {
     const rows = await this.adapter.query<any>(
-      'SELECT * FROM node WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC'
+      `SELECT n.* FROM node n
+       LEFT JOIN node p ON p.id = n.parent_id
+       WHERE n.deleted_at IS NOT NULL
+         AND (p.id IS NULL OR p.deleted_at IS NULL OR p.deleted_at <> n.deleted_at)
+       ORDER BY n.deleted_at DESC`
     );
     return rows.map((r) => this.parseRow(r));
   }
 
+  /** Restores a deleted note and the children that were deleted with it (same moment), not ones deleted earlier on their own. */
   async restoreNode(nodeId: string): Promise<void> {
     const now = Date.now();
-    const allIds = [nodeId, ...(await this.getDescendantIds(nodeId))];
-    for (const id of allIds) {
+    const target = await this.getNodeRaw(nodeId);
+    const deletedAt = (target as any)?.deleted_at ?? null;
+    await this.adapter.execute('UPDATE node SET deleted_at = NULL, updated_at = ? WHERE id = ?', [now, nodeId]);
+    if (deletedAt == null) return;
+
+    // Links that the delete turned into plain text come back, unless that note was edited since
+    const meta = (target as any)?.meta ?? null;
+    const unlinked: Array<{ nodeId: string; before: string; after: string }> = meta?.trashedLinks ?? [];
+    for (const u of unlinked) {
+      const source = await this.getNodeRaw(u.nodeId);
+      if (source && !(source as any).deleted_at && source.content === u.after) {
+        await this.updateContent(u.nodeId, u.before);
+      }
+    }
+    if (meta && 'trashedLinks' in meta) {
+      const { trashedLinks: _dropped, ...rest } = meta;
+      await this.adapter.execute('UPDATE node SET meta = ? WHERE id = ?', [
+        Object.keys(rest).length ? JSON.stringify(rest) : null,
+        nodeId,
+      ]);
+    }
+    for (const id of await this.getDescendantIds(nodeId)) {
       await this.adapter.execute(
-        'UPDATE node SET deleted_at = NULL, updated_at = ? WHERE id = ?',
-        [now, id]
+        'UPDATE node SET deleted_at = NULL, updated_at = ? WHERE id = ? AND deleted_at = ?',
+        [now, id, deletedAt]
       );
     }
   }

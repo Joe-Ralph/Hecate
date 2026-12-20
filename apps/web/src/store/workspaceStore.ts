@@ -3,6 +3,7 @@
  * Manages panels, outliner actions, undo/redo, and the coach.
  */
 
+import { resolveCaptureText } from '../lib/captureText';
 import { create } from 'zustand';
 import { displayText } from '@hecate/core';
 import { loadReferencedTitles } from './titles';
@@ -297,7 +298,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
         await db.nodes.create({
           parent_id: todayNode.id,
-          content: 'Explore universal references using [[',
+          content: 'Tip: type [[ to link a note, # to add a tag, @ for a date',
           position: 'a1',
         });
       }
@@ -777,7 +778,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         deleteConfirmInfo: {
           nodeId,
           refCount: links.length,
-          title: node.content || 'Untitled Node',
+          title: displayText(node.content) || 'Untitled',
         },
       });
       return;
@@ -872,6 +873,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         position,
         meta: src.meta ?? undefined,
       });
+    get().undoStack.push({ type: 'createNode', nodeId: created.id });
       const tags = await db.tags.getTagsForNode(id);
       for (const t of tags) {
         await db.tags.applyTag(created.id, t.id);
@@ -945,8 +947,21 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     const tagNames = (content.match(/#([a-zA-Z0-9_\-]+)/g) || []).map((m) => m.slice(1));
     let cleanContent = content;
     for (const name of tagNames) {
-      cleanContent = cleanContent.replace(`#${name}`, '').trim();
+      cleanContent = cleanContent.replace(`#${name}`, ' ');
     }
+    cleanContent = cleanContent.replace(/\s+/g, ' ').trim();
+    // "@tomorrow" becomes a date and "[[Title]]" a link, as in the outliner
+    cleanContent = await resolveCaptureText(cleanContent, {
+      findByTitle: async (title) => {
+        const rows = await db.adapter.query<{ id: string }>(
+          `SELECT id FROM node WHERE kind = 'content' AND deleted_at IS NULL AND lower(content) = lower(?)
+           ORDER BY updated_at DESC LIMIT 1`,
+          [title]
+        );
+        return rows[0]?.id ?? null;
+      },
+      create: async (title) => (await createNode({ content: title })).id,
+    });
 
     const created = await createNode({ parent_id: todayNodeId, content: cleanContent || content });
 
@@ -972,6 +987,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       position: newPos,
       content,
     });
+    get().undoStack.push({ type: 'createNode', nodeId: created.id });
     if (parent_id) {
       await db.nodes.updateCollapsed(parent_id, false);
     }
@@ -1068,6 +1084,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       position: newPos,
       content,
     });
+    get().undoStack.push({ type: 'createNode', nodeId: created.id });
 
     set({ version: version + 1 });
     return created;
@@ -1086,6 +1103,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       position: newPos,
       content,
     });
+    get().undoStack.push({ type: 'createNode', nodeId: created.id });
 
     // Expand parent if collapsed
     await db.nodes.updateCollapsed(parentId, false);
@@ -1198,9 +1216,22 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 
   deleteNode: async (nodeId: string) => {
-    const { db, version } = get();
+    const { db, version, undoStack } = get();
     if (!db) return;
-    await db.nodes.deleteNode(nodeId);
+    // Deleting turns links to this note into plain text; keep those notes' text so undo can relink them
+    const linking = await db.adapter.query<{ id: string; content: string }>(
+      `SELECT n.id, n.content FROM ref r JOIN node n ON n.id = r.source_node_id
+       WHERE r.target_node_id = ? AND n.deleted_at IS NULL`,
+      [nodeId]
+    );
+    const result = await db.nodes.deleteNode(nodeId);
+    if (!result.permanentlyDeleted) {
+      undoStack.push({
+        type: 'deleteNode',
+        nodeId,
+        linkingBefore: linking.map((l) => ({ nodeId: l.id, content: l.content })),
+      });
+    }
     set({ version: version + 1 });
   },
 
@@ -1282,9 +1313,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     } else if (op.type === 'setCollapsed') {
       await db.nodes.updateCollapsed(op.nodeId, op.before === 1);
     } else if (op.type === 'addTag') {
-      await db.tags.applyTag(op.nodeId, op.tagId);
-    } else if (op.type === 'removeTag') {
+      // Undoing an added tag takes it off again (this used to re-apply it)
       await db.tags.removeTag(op.nodeId, op.tagId);
+    } else if (op.type === 'removeTag') {
+      await db.tags.applyTag(op.nodeId, op.tagId);
+    } else if (op.type === 'createNode') {
+      await db.nodes.deleteNode(op.nodeId);
+    } else if (op.type === 'deleteNode') {
+      await db.nodes.restoreNode(op.nodeId);
+      for (const l of op.linkingBefore) await db.nodes.updateContent(l.nodeId, l.content);
     }
 
     set({ version: version + 1 });
@@ -1308,6 +1345,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       await db.tags.applyTag(op.nodeId, op.tagId);
     } else if (op.type === 'removeTag') {
       await db.tags.removeTag(op.nodeId, op.tagId);
+    } else if (op.type === 'createNode') {
+      await db.nodes.restoreNode(op.nodeId);
+    } else if (op.type === 'deleteNode') {
+      await db.nodes.deleteNode(op.nodeId);
     }
 
     set({ version: version + 1 });

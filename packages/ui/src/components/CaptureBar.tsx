@@ -137,7 +137,17 @@ export const CaptureBar: React.FC<CaptureBarProps> = ({
         setActiveIndex((prev) => (prev - 1 + totalCount) % Math.max(1, totalCount));
         return;
       }
-      if (e.key === 'Enter' || e.key === 'Tab') {
+      // The tag is already typed out in full: Enter captures the note instead of
+      // only completing the tag, which would make people press Enter twice
+      // and let the next note run into this one.
+      const typedExactly =
+        e.key === 'Enter' &&
+        prefix &&
+        activeIndex < filtered.length &&
+        filtered[activeIndex].name.toLowerCase() === prefix.toLowerCase();
+      if (typedExactly) {
+        setHashState({ active: false, prefix: '', from: 0, to: 0 });
+      } else if (e.key === 'Enter' || e.key === 'Tab') {
         e.preventDefault();
         if (activeIndex < filtered.length) {
           handleSelectTag(filtered[activeIndex].name);

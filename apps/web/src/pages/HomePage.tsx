@@ -60,13 +60,27 @@ export const HomePage: React.FC<HomePageProps> = ({
       const children = await store.db.nodes.getChildren(store.todayNodeId);
       const refs = await store.db.refs.getBacklinks(store.todayNodeId);
 
-      // Count open tasks under today
-      const openTasks = children.filter((c) => !c.done_at);
+      // Open tasks anywhere under today: notes with a checkbox supertag (like #task) not yet done.
+      // Plain notes are not tasks, so they don't count.
+      const openRows = await store.db.adapter.query<{ c: number }>(
+        `WITH RECURSIVE sub(id) AS (
+           SELECT id FROM node WHERE parent_id = ? AND deleted_at IS NULL
+           UNION ALL
+           SELECT n.id FROM node n JOIN sub ON n.parent_id = sub.id WHERE n.deleted_at IS NULL
+         )
+         SELECT COUNT(DISTINCT n.id) AS c FROM node n
+         JOIN sub ON sub.id = n.id
+         JOIN node_tag nt ON nt.node_id = n.id
+         JOIN node t ON t.id = nt.tag_def_id
+         WHERE n.done_at IS NULL AND json_extract(t.meta, '$.showCheckbox') = 1`,
+        [store.todayNodeId]
+      );
+      const openTasks = Number(openRows[0]?.c || 0);
 
       if (!cancelled) {
         setTodayNode(node);
         setTodayChildren(children);
-        setOpenTasksCount(openTasks.length);
+        setOpenTasksCount(openTasks);
         setReferencesCount(refs.length);
       }
     }
@@ -82,10 +96,10 @@ export const HomePage: React.FC<HomePageProps> = ({
   // Format date header
   const today = new Date();
   const weekdayName = today.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
-  const formattedDate = today.toLocaleDateString('en-US', {
-    month: 'long',
+  const formattedDate = today.toLocaleDateString('en-GB', {
+    weekday: 'short',
     day: 'numeric',
-    year: 'numeric',
+    month: 'short',
   });
 
   return (
@@ -98,7 +112,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
           <div className="flex items-center justify-between gap-4">
             <h1 className="text-[28px] font-bold leading-[36px] tracking-[-0.02em] text-[var(--text-primary)] flex items-center space-x-2">
-              <span>{todayNode?.content || formattedDate}</span>
+              <span>{formattedDate}</span>
             </h1>
             {/* Same views as any panel: Outline here, the others open today's note in a panel */}
             <div className="flex items-center p-0.5 bg-[var(--bg-track)] border border-[var(--border-subtle)] rounded-[8px]" role="group" aria-label="View">
@@ -131,11 +145,11 @@ export const HomePage: React.FC<HomePageProps> = ({
           {/* One-line summary counts */}
           <div className="text-[13px] text-[var(--text-muted)] mt-2 flex items-center space-x-2">
             <span className="hover:text-[var(--accent)] cursor-pointer transition-colors">
-              {openTasksCount} open tasks
+              {openTasksCount} open {openTasksCount === 1 ? 'task' : 'tasks'}
             </span>
             <span>·</span>
             <span className="hover:text-[var(--accent)] cursor-pointer transition-colors">
-              {referencesCount} note references today
+              {referencesCount} {referencesCount === 1 ? 'note links' : 'notes link'} to today
             </span>
           </div>
         </div>

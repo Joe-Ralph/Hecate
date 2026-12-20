@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { nodeLabel } from '../lib/dayLabel';
 import {
   Calendar,
   CalendarDays,
@@ -39,9 +40,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   useEffect(() => {
     if (!store.db) return;
-    store.db.tags.getAllTags().then((tags) => {
-      setSupertags(tags.slice(0, 8));
-    });
     getPinnedNodes(store.db).then(setPinnedNodes);
     store.db.adapter
       .query<any>(
@@ -54,13 +52,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
          JOIN node n ON n.id = nt.node_id
          WHERE n.deleted_at IS NULL GROUP BY nt.tag_def_id`
       )
-      .then((rows) => setTagCounts(Object.fromEntries(rows.map((r) => [r.tag_def_id, Number(r.c)]))));
+      .then(async (rows) => {
+        const counts: Record<string, number> = Object.fromEntries(rows.map((r) => [r.tag_def_id, Number(r.c)]));
+        setTagCounts(counts);
+        // The tags in use come first, so a busy tag is never cut off the short list
+        const tags = await store.db!.tags.getAllTags();
+        tags.sort((a, b) => (counts[b.id] ?? 0) - (counts[a.id] ?? 0) || a.content.localeCompare(b.content));
+        setSupertags(tags.slice(0, 8));
+      });
   }, [store.db, store.version]);
 
   // Cards from the coach that are still waiting for an answer
   const activeTaskCount = store.todayReflections.filter(
     (r) => r.status === 'shown' || r.status === 'started'
-  ).length;
+  ).slice(0, 3).length; // the suggestion bar shows at most three
 
   // 56px Collapsed Strip (Section 3.1 & 3.2)
   if (collapsed) {
@@ -355,7 +360,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   className="w-full h-7 px-2.5 rounded-[6px] flex items-center space-x-2 text-[12px] text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
                 >
                   <div className="w-1.5 h-1.5 rounded-full bg-[var(--text-faint)]" />
-                  <span className="truncate">{show(n.content)}</span>
+                  <span className="truncate">{nodeLabel(n, show(n.content))}</span>
                 </button>
               ))}
             </div>

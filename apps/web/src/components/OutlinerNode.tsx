@@ -4,6 +4,7 @@
  * Quiet, warm, dark design system compliant with rich fields & supertag integration.
  */
 
+import { dayLabel } from '../lib/dayLabel';
 import React, { useState, useEffect, useRef } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -11,7 +12,13 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { NodeRecord, parseTanaPaste, isTanaPaste, FieldType, FieldOption, generateKeyBetween, resolveEffectiveTagFields, BUILTIN_COMMANDS, CommandRecord } from '@hecate/core';
 import { Bullet, Chevron, Checkbox, TagChip, ReferenceChip, FieldRow } from '@hecate/ui';
 import { useWorkspaceStore } from '../store/workspaceStore';
-import { Plus, Tag, MoreHorizontal, Database, Terminal } from 'lucide-react';
+import {
+  Plus,
+  Tag,
+  Database,
+  Terminal,
+  Trash2,
+} from 'lucide-react';
 
 export interface OutlinerNodeProps {
   node: NodeRecord;
@@ -575,8 +582,28 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
       return <span className="text-[var(--text-muted)] italic">Empty node</span>;
     }
 
-    const parts = text.split(/(\[\[node:[A-Za-z0-9_-]+\]\])/g);
+    const parts = text.split(/(\[\[node:[A-Za-z0-9_-]+\]\]|\[\[date:\d{4}-\d{2}-\d{2}\]\])/g);
     return parts.map((part, idx) => {
+      const dateMatch = part.match(/^\[\[date:(\d{4}-\d{2}-\d{2})\]\]$/);
+      if (dateMatch) {
+        const iso = dateMatch[1];
+        return (
+          <button
+            key={idx}
+            type="button"
+            title={`Open ${dayLabel(iso)}`}
+            onClick={async (e) => {
+              e.stopPropagation();
+              if (!store.db) return;
+              const day = await store.db.nodes.getOrCreateDayNode(iso);
+              store.openNode(day.id, e.shiftKey);
+            }}
+            className="inline-flex items-center px-1.5 mx-0.5 rounded-[4px] bg-[var(--bg-raised)] border border-[var(--border-subtle)] text-[12px] text-[var(--accent)] hover:border-[var(--border-strong)] cursor-pointer align-baseline"
+          >
+            {dayLabel(iso)}
+          </button>
+        );
+      }
       const match = part.match(/\[\[node:([A-Za-z0-9_-]+)\]\]/);
       if (match) {
         const targetId = match[1];
@@ -1164,11 +1191,11 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
           <button
             type="button"
             onClick={() => store.requestDeleteNode(node.id)}
-            aria-label="Delete node"
-            title="Delete node"
+            aria-label="Move to Trash"
+            title="Move to Trash (Ctrl+Z to undo)"
             className="p-1 rounded-[4px] text-[var(--text-muted)] hover:text-[var(--red)] hover:bg-[var(--bg-hover)] cursor-pointer"
           >
-            <MoreHorizontal className="w-3.5 h-3.5" strokeWidth={2} />
+            <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
           </button>
         </div>
       </div>

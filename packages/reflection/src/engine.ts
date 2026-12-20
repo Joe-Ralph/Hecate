@@ -32,7 +32,8 @@ import type { EmbeddingSyncOptions, EmbeddingSyncResult } from './embeddings/sto
 
 export interface EngineUndoState {
   skippedReflection: Reflection;
-  replacementReflection: Reflection;
+  /** The card promoted into the freed slot, if the reserve had one. */
+  replacementReflection?: Reflection;
   learningDelta?: { deltaAlpha: number; deltaBeta: number; keys: FeedbackKeys };
   addedMuteIds: string[];
   /** What the skip did to the task node created for the card, if anything. */
@@ -362,6 +363,58 @@ export class DefaultReflectionEngine implements ReflectionEngine {
 
   async act(id: string, action: UserAction): Promise<{ replacement?: Reflection; undoToken?: string }> {
     const now = Date.now();
+    // Undo acts on the last skip or Later, whatever card id the caller passes
+    if (action.type === 'undo') {
+      const lastUndo = this.undoStack.pop();
+      if (lastUndo && now - lastUndo.timestamp <= 5000) {
+        // Restore skipped card (this also takes its dislike back)
+        await this.adapter.execute(
+          `UPDATE reflection SET status = 'shown', resolved_at = NULL, skip_reason = NULL, snoozed_until = NULL, slot = ? WHERE id = ?`,
+          [lastUndo.skippedReflection.slot, lastUndo.skippedReflection.id]
+        );
+
+        // Return replacement to reserve
+        if (lastUndo.replacementReflection) {
+          await this.adapter.execute(
+            `UPDATE reflection SET status = 'queued', slot = NULL WHERE id = ?`,
+            [lastUndo.replacementReflection.id]
+          );
+        }
+
+        // Reverse learning delta
+        if (lastUndo.learningDelta) {
+          const { deltaAlpha, deltaBeta, keys } = lastUndo.learningDelta;
+          if (deltaAlpha !== 0 || deltaBeta !== 0) {
+            for (const key of [keys.kindKey, keys.kindTagKey, keys.itemKey]) {
+              if (key) await this.learner.adjustWeight(key, -deltaAlpha, -deltaBeta, now);
+            }
+          }
+        }
+
+        // Remove mutes the skip added
+        for (const muteId of lastUndo.addedMuteIds) {
+          await this.mutes.unmute(muteId);
+        }
+
+        // Bring the task node back to how it was
+        if (lastUndo.taskNodeChange) {
+          const { nodeId, change } = lastUndo.taskNodeChange;
+          if (change === 'trashed') await this.tasks.restore(nodeId);
+          else await this.tasks.setDone(nodeId, false);
+        }
+
+        await this.events.logEvent({
+          reflectionId: lastUndo.skippedReflection.id,
+          type: 'undo',
+          now,
+        });
+
+        this.emit('changed');
+        return { replacement: lastUndo.skippedReflection };
+      }
+      return {};
+    }
+
     const rows = await this.adapter.query<any>('SELECT * FROM reflection WHERE id = ?', [id]);
     if (rows.length === 0) return {};
 
@@ -511,7 +564,7 @@ export class DefaultReflectionEngine implements ReflectionEngine {
 
       // 6. Store undo state
       const undoToken = generateUlid();
-      if (replacement) {
+      {
         this.undoStack.push({
           skippedReflection: current,
           replacementReflection: replacement,
@@ -526,64 +579,28 @@ export class DefaultReflectionEngine implements ReflectionEngine {
       return { replacement, undoToken };
     }
 
-    if (action.type === 'undo') {
-      const lastUndo = this.undoStack.pop();
-      if (lastUndo && now - lastUndo.timestamp <= 5000) {
-        // Restore skipped card (this also takes its dislike back)
-        await this.adapter.execute(
-          `UPDATE reflection SET status = 'shown', resolved_at = NULL, skip_reason = NULL, slot = ? WHERE id = ?`,
-          [lastUndo.skippedReflection.slot, lastUndo.skippedReflection.id]
-        );
-
-        // Return replacement to reserve
-        await this.adapter.execute(
-          `UPDATE reflection SET status = 'queued', slot = NULL WHERE id = ?`,
-          [lastUndo.replacementReflection.id]
-        );
-
-        // Reverse learning delta
-        if (lastUndo.learningDelta) {
-          const { deltaAlpha, deltaBeta, keys } = lastUndo.learningDelta;
-          if (deltaAlpha !== 0 || deltaBeta !== 0) {
-            for (const key of [keys.kindKey, keys.kindTagKey, keys.itemKey]) {
-              if (key) await this.learner.adjustWeight(key, -deltaAlpha, -deltaBeta, now);
-            }
-          }
-        }
-
-        // Remove mutes the skip added
-        for (const muteId of lastUndo.addedMuteIds) {
-          await this.mutes.unmute(muteId);
-        }
-
-        // Bring the task node back to how it was
-        if (lastUndo.taskNodeChange) {
-          const { nodeId, change } = lastUndo.taskNodeChange;
-          if (change === 'trashed') await this.tasks.restore(nodeId);
-          else await this.tasks.setDone(nodeId, false);
-        }
-
-        await this.events.logEvent({
-          reflectionId: lastUndo.skippedReflection.id,
-          type: 'undo',
-          now,
-        });
-
-        this.emit('changed');
-        return { replacement: lastUndo.skippedReflection };
-      }
-      return {};
-    }
-
     if (action.type === 'snooze') {
       await this.adapter.execute(
         "UPDATE reflection SET status = 'snoozed', snoozed_until = ?, slot = NULL WHERE id = ?",
         [action.until, id]
       );
       await this.events.logEvent({ reflectionId: id, type: 'snooze', now });
-      await this.learner.adjustWeight(`kind:${current.kind}`, 0, 0.1, now);
+      const kindKey = `kind:${current.kind}`;
+      await this.learner.adjustWeight(kindKey, 0, 0.1, now);
 
       const replacement = await this.promoteReplacement(current, currentSlot, now);
+      // "Later" can be undone from the toast, like a skip
+      this.undoStack.push({
+        skippedReflection: current,
+        replacementReflection: replacement,
+        learningDelta: {
+          deltaAlpha: 0,
+          deltaBeta: 0.1,
+          keys: { kindKey, categoryKey: `category:${current.category}` },
+        },
+        addedMuteIds: [],
+        timestamp: now,
+      });
       this.emit('changed');
       return { replacement };
     }

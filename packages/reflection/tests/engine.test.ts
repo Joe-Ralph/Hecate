@@ -199,6 +199,19 @@ describe('Hecate Reflection Engine Acceptance Suite (README Section 17)', () => 
     expect(afterUndo.find((r) => r.id === target.id)).toBeDefined();
   });
 
+  it('Undo also brings back a card put off with Later', async () => {
+    const today = await engine.getToday();
+    const target = today[0];
+
+    await engine.act(target.id, { type: 'snooze', until: Date.now() + 60 * 60 * 1000 });
+    expect((await engine.getToday()).find((r) => r.id === target.id)).toBeUndefined();
+
+    await engine.act('', { type: 'undo' });
+    const afterUndo = await engine.getToday();
+    expect(afterUndo.find((r) => r.id === target.id)).toBeDefined();
+    expect(afterUndo.length).toBe(today.length);
+  });
+
   // Acceptance Test 10: Three-skip rule
   it('Acceptance 10: Three-skip rule - Three consecutive skips yield an evergreen replacement', async () => {
     const today = await engine.getToday();

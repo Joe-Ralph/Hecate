@@ -30,6 +30,15 @@ export const TimerModal: React.FC<TimerModalProps> = ({
     return () => clearInterval(interval);
   }, [isActive, secondsLeft]);
 
+  // Escape closes the timer, like any other dialog
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   const progress = Math.round(((totalSeconds - secondsLeft) / totalSeconds) * 100);
 
   const formatTime = (secs: number) => {
@@ -40,7 +49,7 @@ export const TimerModal: React.FC<TimerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-app)]/80 backdrop-blur-xs p-4">
-      <div className="w-full max-w-md bg-[var(--bg-app)] border border-[var(--border-strong)] p-6 text-[var(--text-primary)] font-sans shadow-2xl relative">
+      <div role="dialog" aria-modal="true" aria-label="Focus timer" className="w-full max-w-md bg-[var(--bg-app)] border border-[var(--border-strong)] p-6 text-[var(--text-primary)] font-sans shadow-2xl relative">
         <button
           type="button"
           onClick={onClose}

@@ -103,7 +103,7 @@ export const TrashPage: React.FC = () => {
                     {show(n.content) || 'Untitled'}
                   </div>
                   <div className="text-[11px] font-mono text-[var(--text-faint)] mt-0.5">
-                    Deleted {n.deleted_at ? new Date(n.deleted_at).toLocaleString() : ''}
+                    Deleted {n.deleted_at ? new Date(n.deleted_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''}
                   </div>
                 </div>
 

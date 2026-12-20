@@ -81,6 +81,43 @@ describe('Hecate Database & Storage Layer', () => {
     expect(updatedRefNode?.content).toBe('Read Design Specs carefully');
   });
 
+  it('puts links back when a deleted note is restored from Trash', async () => {
+    const target = await db.nodes.create({ content: 'Design Specs' });
+    const refNode = await db.nodes.create({ content: `Read [[node:${target.id}]] carefully` });
+    await db.nodes.deleteNode(target.id);
+    await db.nodes.restoreNode(target.id);
+
+    expect((await db.nodes.getById(refNode.id))?.content).toBe(`Read [[node:${target.id}]] carefully`);
+    expect((await db.refs.getBacklinks(target.id)).length).toBe(1);
+    expect((await db.nodes.getById(target.id))?.meta?.trashedLinks).toBeUndefined();
+  });
+
+  it('leaves a linking note alone on restore if it was edited after the delete', async () => {
+    const target = await db.nodes.create({ content: 'Design Specs' });
+    const refNode = await db.nodes.create({ content: `Read [[node:${target.id}]]` });
+    await db.nodes.deleteNode(target.id);
+    await db.nodes.updateContent(refNode.id, 'Read something else');
+    await db.nodes.restoreNode(target.id);
+    expect((await db.nodes.getById(refNode.id))?.content).toBe('Read something else');
+  });
+
+  it('lists only the top of a deleted subtree and restores its children with it', async () => {
+    const parent = await db.nodes.create({ content: 'Trip' });
+    const child = await db.nodes.create({ parent_id: parent.id, content: 'Pack' });
+    const earlier = await db.nodes.create({ parent_id: parent.id, content: 'Old idea' });
+    await db.nodes.deleteNode(earlier.id);
+    await new Promise((r) => setTimeout(r, 5));
+    await db.nodes.deleteNode(parent.id);
+
+    const trash = (await db.nodes.getTrash()).map((n) => n.content);
+    expect(trash).toEqual(['Trip', 'Old idea']);
+
+    await db.nodes.restoreNode(parent.id);
+    expect((await db.nodes.getById(child.id))?.deleted_at).toBeNull();
+    // Deleted on its own before, so it stays in Trash
+    expect((await db.nodes.getTrash()).map((n) => n.content)).toEqual(['Old idea']);
+  });
+
   it('applies supertag and injects fields automatically', async () => {
     const taskTag = await db.tags.getTagByName('task');
     expect(taskTag).toBeDefined();

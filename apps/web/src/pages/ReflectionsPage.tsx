@@ -224,7 +224,7 @@ export const ReflectionsPage: React.FC = () => {
             <section className="space-y-3">
               <div className="flex items-center justify-between">
                 <div className="text-[12px] font-semibold text-[var(--text-muted)]">
-                  Rollups & Syntheses (Section 12)
+                  Summaries
                 </div>
                 <div className="flex items-center gap-1 text-[11px] font-mono">
                   {(['day', 'week', 'month'] as const).map((p) => (
@@ -278,7 +278,8 @@ export const ReflectionsPage: React.FC = () => {
                                 key={idx}
                                 className="px-2 py-0.5 bg-[var(--bg-raised)] border border-[var(--border-subtle)] rounded-[6px] text-[11px] font-mono text-[var(--text-tertiary)]"
                               >
-                                #{t}
+                                {/* Themes found in the text, not supertags, so no # */}
+                                {t}
                               </span>
                             ))}
                           </div>

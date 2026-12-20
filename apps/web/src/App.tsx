@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { nodeLabel } from './lib/dayLabel';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { displayText } from '@hecate/core';
 import { loadReferencedTitles } from './store/titles';
@@ -217,10 +218,20 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (!store.db) return;
-    store.db.tags.getAllTags().then((tags) => {
+    const db = store.db;
+    // Tags in use first, so the filter row never hides the one you use most
+    Promise.all([
+      db.tags.getAllTags(),
+      db.adapter.query<{ tag_def_id: string; c: number }>(
+        `SELECT nt.tag_def_id, COUNT(*) AS c FROM node_tag nt
+         JOIN node n ON n.id = nt.node_id WHERE n.deleted_at IS NULL GROUP BY nt.tag_def_id`
+      ),
+    ]).then(([tags, rows]) => {
+      const counts = new Map(rows.map((r) => [r.tag_def_id, Number(r.c)]));
+      tags.sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) || a.content.localeCompare(b.content));
       setOmnibarTags(tags.map((t) => ({ id: t.id, name: t.content })));
     });
-  }, [store.db]);
+  }, [store.db, store.version]);
 
   const runNodeSearch = async (q: string, tagId: string | null) => {
     if (!store.db || !q.trim()) {
@@ -228,13 +239,31 @@ export const App: React.FC = () => {
       return;
     }
     const results = await store.db.search.globalSearch(q, { tagId: tagId ?? undefined });
-    const titles = await loadReferencedTitles(store.db.adapter as any, results.map((n) => n.content));
+    // Say where each hit lives ("in Sun 20 Dec"), not its internal kind
+    const parentIds = [...new Set(results.map((n) => n.parent_id).filter(Boolean))] as string[];
+    const parents = parentIds.length
+      ? await store.db.adapter.query<{ id: string; kind: string; content: string }>(
+          `SELECT id, kind, content FROM node WHERE id IN (${parentIds.map(() => '?').join(',')})`,
+          parentIds
+        )
+      : [];
+    const parentById = new Map(parents.map((p) => [p.id, p]));
+    const titles = await loadReferencedTitles(
+      store.db.adapter as any,
+      [...results.map((n) => n.content), ...parents.map((p) => p.content)]
+    );
+    const where = (parentId?: string | null) => {
+      const p = parentId ? parentById.get(parentId) : undefined;
+      if (!p) return undefined;
+      const label = nodeLabel(p, displayText(p.content, (id) => titles.get(id)));
+      return label ? `in ${label}` : undefined;
+    };
     setNodeSearchItems(
       results.map((n) => ({
         id: `node-${n.id}`,
         group: 'NODES' as const,
-        title: displayText(n.content, (id) => titles.get(id)) || 'Untitled',
-        subtitle: n.kind,
+        title: nodeLabel(n, displayText(n.content, (id) => titles.get(id))) || 'Untitled',
+        subtitle: n.kind === 'day' ? 'Daily note' : where(n.parent_id),
         onSelect: () => store.openNode(n.id),
         onSelectSplit: () => store.openNode(n.id, true),
       }))
@@ -687,15 +716,17 @@ export const App: React.FC = () => {
           onClick={() => store.cancelDeleteNode()}
         >
           <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-label="Move linked note to Trash"
             className="w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-5 text-[var(--text-primary)] font-sans shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="text-[15px] font-semibold mb-2">Delete referenced node?</div>
+            <div className="text-[15px] font-semibold mb-2">Move a linked note to Trash?</div>
             <div className="text-[13px] text-[var(--text-muted)] mb-4 leading-relaxed">
-              &quot;{store.deleteConfirmInfo.title}&quot; is referenced by{' '}
-              {store.deleteConfirmInfo.refCount}{' '}
-              {store.deleteConfirmInfo.refCount === 1 ? 'node' : 'nodes'}. Those references will be
-              converted to plain-text snapshots.
+              {store.deleteConfirmInfo.refCount === 1 ? '1 note links' : `${store.deleteConfirmInfo.refCount} notes link`} to
+              &quot;{store.deleteConfirmInfo.title}&quot;. Those links will turn into plain text. Ctrl+Z
+              brings both back.
             </div>
             <div className="flex justify-end space-x-2">
               <button
@@ -710,7 +741,7 @@ export const App: React.FC = () => {
                 onClick={() => store.confirmDeleteNode()}
                 className="h-8 px-3 bg-[var(--red)] text-[var(--bg-app)] rounded-[6px] text-[12px] font-medium cursor-pointer hover:bg-[var(--red)]"
               >
-                Delete &amp; snapshot refs
+                Move to Trash
               </button>
             </div>
           </div>
