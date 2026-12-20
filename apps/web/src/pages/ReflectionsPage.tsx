@@ -15,10 +15,11 @@ import {
 } from 'lucide-react';
 import { Rollup, Mute, KindStats, Reflection } from '@hecate/reflection';
 import { useWorkspaceStore } from '../store/workspaceStore';
+import { WeeklyReviewPage } from './WeeklyReviewPage';
 
 export const ReflectionsPage: React.FC = () => {
   const store = useWorkspaceStore();
-  const [activeTab, setActiveTab] = useState<'history' | 'learning'>('history');
+  const [activeTab, setActiveTab] = useState<'review' | 'history' | 'learning'>('review');
   const [selectedPeriod, setSelectedPeriod] = useState<'day' | 'week' | 'month'>('week');
   const [rollups, setRollups] = useState<Rollup[]>([]);
   const [allReflections, setAllReflections] = useState<Reflection[]>([]);
@@ -123,6 +124,12 @@ export const ReflectionsPage: React.FC = () => {
   const totalShown = allReflections.length;
   const overallDoneRate = totalShown > 0 ? Math.round((totalCompleted / totalShown) * 100) : 0;
 
+  if (activeTab === 'review') {
+    return (
+      <WeeklyReviewPage onOpenHistory={() => setActiveTab('history')} onOpenLearning={() => setActiveTab('learning')} />
+    );
+  }
+
   return (
     <div className="flex-1 overflow-y-auto px-8 py-6 font-sans text-[var(--text-primary)]">
       <div className="max-w-[760px] mx-auto space-y-6">
@@ -139,6 +146,13 @@ export const ReflectionsPage: React.FC = () => {
 
           {/* Navigation Tabs */}
           <div className="flex items-center gap-1 p-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[8px]">
+            <button
+              type="button"
+              onClick={() => setActiveTab('review')}
+              className="px-3 py-1 text-[12px] font-mono rounded-[6px] transition-colors cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            >
+              Weekly review
+            </button>
             <button
               type="button"
               onClick={() => setActiveTab('history')}

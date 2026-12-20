@@ -6,3 +6,4 @@ export * from './scoring/bandit';
 export * from './wording/templates';
 export * from './text/actions';
 export * from './embeddings';
+export * from './weekly/review';

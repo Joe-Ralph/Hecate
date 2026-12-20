@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { MemoryStorageAdapter, HecateDatabase } from '@hecate/storage';
 import { formatDate } from '@hecate/core';
 import { DefaultReflectionEngine } from '../src/engine';
@@ -10,7 +10,12 @@ describe('automatic task creation', () => {
   let adapter: MemoryStorageAdapter;
   let db: HecateDatabase;
 
+  // After 6 pm an evening wrap-up card takes a slot by design; these tests are about daytime
+  afterEach(() => vi.useRealTimers());
+
   beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 16, 10, 0, 0));
     adapter = new MemoryStorageAdapter();
     await adapter.init();
     db = await HecateDatabase.create(adapter);
