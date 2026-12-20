@@ -70,7 +70,23 @@ All colours are CSS variables on `:root` (dark) and `:root[data-theme='light']` 
 | `#meeting` | `--red` | `--red-dim` |
 | any other tag | `--accent` | `--bg-accent-soft` |
 
-**Graph canvas:** `--graph-bg`, `--graph-edge`, `--graph-node`, plus the tag tokens. The canvas reads them with `getComputedStyle` on every paint and repaints when `data-theme` changes.
+**Graph canvas:** `--graph-bg`, `--graph-edge`, `--graph-node` (untagged notes), `--graph-ring`, and one node colour per tag group. The canvas reads them with `getComputedStyle` on every paint and repaints when `data-theme` changes. The canvas and the legend both map tags through `GRAPH_TAG_VARS` in `GraphPage.tsx`, so a dot in the legend is always the colour of its nodes.
+
+Node colours are separate from the tag chip text colours: chip text has to pass 4.5:1 as text, so in light mode it is dark, and dark dots on a light canvas looked heavy and muddy. Graph nodes only need 3:1 as graphics, which leaves room for lighter, cleaner hues.
+
+| Token | Tags | Light | Dark |
+|---|---|---|---|
+| `--graph-task` | task, habit | `#3a9a5b` | `#7fc48a` |
+| `--graph-book` | book, goal | `#b97a12` | `#e2b866` |
+| `--graph-person` | person | `#3f78d0` | `#8db8e8` |
+| `--graph-project` | project | `#3f78d0` | `#8db8e8` |
+| `--graph-meeting` | meeting | `#d4573f` | `#e8856a` |
+| `--graph-idea` | idea | `#8a5ac8` | `#f0a23b` |
+| `--graph-day` | day notes | `#16808c` | `#f0a23b` |
+| `--graph-node` | everything else | `#98a1ab` | `#8c8981` |
+| `--graph-ring` | outline around each node | `#f7f8f9` | none |
+
+Every light node colour is at least 3:1 against `--graph-bg` (`#f7f8f9`); untagged grey sits lower on purpose so tagged notes stand out. Light mode draws a 1.5 px `--graph-ring` outline so nodes separate from the edges behind them. A new supertag group gets a `--graph-*` token in both themes, an entry in `GRAPH_TAG_VARS`, and a row here.
 
 **Contrast:** text tokens pass 4.5:1 on `--bg-panel` and `--bg-app` in both themes. For text a person must read on `--bg-raised`, use `--text-muted`, not `--text-faint`. Colours that must be told apart also differ in lightness, never hue alone.
 
@@ -257,7 +273,7 @@ Command bar: `h-9 max-w-[520px] rounded-[8px] bg-[var(--bg-raised)] border borde
 ### 4.13 Graph view
 
 - Toolbar is a panel header: breadcrumb "Workspace › Graph" and a mono stat line ("350 notes · 591 links · community view"), then a segmented control (Focus, Fit, Reset layout), a Samples menu, and a search field.
-- Canvas `--graph-bg`; nodes by tag tokens; edges `--graph-edge` at low opacity; the selected node and its edges `--accent`.
+- Canvas `--graph-bg`; nodes by the `--graph-*` node tokens (section 2.1); edges `--graph-edge` at low opacity; the selected node and its edges `--accent`.
 - Overlays (legend, hints) are floating cards: `--bg-surface`, border, radius 10, `--shadow-float`, 12 px sans text.
 - Hover card: kind in 11 px mono, title 14 px medium, tag chips, "`n` links · double-click to open" in 12 px `--text-muted`.
 

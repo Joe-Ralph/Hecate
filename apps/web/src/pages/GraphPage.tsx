@@ -8,6 +8,18 @@ import { ForceEngine } from '../components/graph/physics';
 import { forgetLayout, recallLayout, rememberLayout, structureHash } from '../components/graph/layoutStore';
 import { drawGraph, RenderState, Transform } from '../components/graph/renderer';
 
+/** Supertag → CSS variable for its node colour. The canvas and the legend both read this. */
+const GRAPH_TAG_VARS: Record<string, string> = {
+  task: '--graph-task',
+  habit: '--graph-task',
+  book: '--graph-book',
+  goal: '--graph-book',
+  person: '--graph-person',
+  project: '--graph-project',
+  meeting: '--graph-meeting',
+  idea: '--graph-idea',
+};
+
 export const GraphPage: React.FC = () => {
   const store = useWorkspaceStore();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -124,16 +136,11 @@ export const GraphPage: React.FC = () => {
         background: cssVar('--graph-bg', '#0f1110'),
         edge: cssVar('--graph-edge', '#8c8981'),
         defaultNode: cssVar('--graph-node', '#8c8981'),
-        tags: {
-          task: cssVar('--tag-task-text', '#7fc48a'),
-          habit: cssVar('--tag-task-text', '#7fc48a'),
-          book: cssVar('--tag-book-text', '#e2b866'),
-          goal: cssVar('--tag-book-text', '#e2b866'),
-          person: cssVar('--tag-person-text', '#8db8e8'),
-          project: cssVar('--blue', '#8db8e8'),
-          meeting: cssVar('--red', '#e8856a'),
-          idea: cssVar('--accent', '#f0a23b'),
-        },
+        day: cssVar('--graph-day', '#f0a23b'),
+        ring: cssVar('--graph-ring', 'transparent'),
+        tags: Object.fromEntries(
+          Object.entries(GRAPH_TAG_VARS).map(([tag, v]) => [tag, cssVar(v, '#8c8981')])
+        ),
       },
     });
   }, [data, transform, hovered, selectedId, focusMode, activeTag, search]);
@@ -645,16 +652,7 @@ export const GraphPage: React.FC = () => {
                 <span
                   className="w-2.5 h-2.5 rounded-full"
                   style={{
-                    backgroundColor:
-                      {
-                        task: 'var(--tag-task-text)',
-                        habit: 'var(--tag-task-text)',
-                        book: 'var(--tag-book-text)',
-                        goal: 'var(--tag-book-text)',
-                        person: 'var(--tag-person-text)',
-                        project: 'var(--blue)',
-                        meeting: 'var(--red)',
-                      }[name] || 'var(--accent)',
+                    backgroundColor: GRAPH_TAG_VARS[name] ? `var(${GRAPH_TAG_VARS[name]})` : 'var(--graph-node)',
                   }}
                 />
                 <span className="text-[var(--text-secondary)]">

@@ -47,6 +47,15 @@
   --graph-bg: #0f1110;
   --graph-edge: #8c8981;
   --graph-node: #8c8981;
+  /* Graph node colours: one per supertag group, plus day notes. */
+  --graph-task: #7fc48a;
+  --graph-book: #e2b866;
+  --graph-person: #8db8e8;
+  --graph-project: #8db8e8;
+  --graph-meeting: #e8856a;
+  --graph-idea: #f0a23b;
+  --graph-day: #f0a23b;
+  --graph-ring: transparent;
 
   /* Aliases used by the design system */
   --bg: var(--bg-app);
@@ -131,7 +140,16 @@
   --shadow-float: 0 12px 32px rgba(21, 25, 29, 0.16);
   --graph-bg: #f7f8f9;
   --graph-edge: #2c333a;
-  --graph-node: #6e7883;
+  --graph-node: #98a1ab;
+  /* Lighter, cleaner hues than the tag text colours, each at least 3:1 on --graph-bg */
+  --graph-task: #3a9a5b;
+  --graph-book: #b97a12;
+  --graph-person: #3f78d0;
+  --graph-project: #3f78d0;
+  --graph-meeting: #d4573f;
+  --graph-idea: #8a5ac8;
+  --graph-day: #16808c;
+  --graph-ring: #f7f8f9;
 
   color-scheme: light;
 }

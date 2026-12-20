@@ -39,6 +39,10 @@ export interface GraphPalette {
   background: string;
   edge: string;
   defaultNode: string;
+  /** Colour of day notes; falls back to the accent */
+  day?: string;
+  /** Thin outline that separates a node from the edges under it; 'transparent' for none */
+  ring?: string;
   tags: Record<string, string>;
 }
 
@@ -60,7 +64,7 @@ export function nodeColor(
   accent: string,
   palette?: GraphPalette
 ): string {
-  if (n.kind === 'day') return accent;
+  if (n.kind === 'day') return palette?.day || accent;
   const tags = palette?.tags ?? TAG_COLORS;
   for (const t of n.tagNames) {
     if (tags[t]) return tags[t];
@@ -167,6 +171,13 @@ export function drawGraph(ctx: CanvasRenderingContext2D, state: RenderState) {
     ctx.beginPath();
     ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
     ctx.fill();
+
+    if (palette?.ring && palette.ring !== 'transparent') {
+      ctx.globalAlpha = dim;
+      ctx.strokeStyle = palette.ring;
+      ctx.lineWidth = 1.5 / transform.k;
+      ctx.stroke();
+    }
 
     // Pinned nodes carry a small square frame: they hold their place in the layout
     if (pinned.has(n.id)) {
