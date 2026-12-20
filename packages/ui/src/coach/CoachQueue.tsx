@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RefreshCw, ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Reflection, SkipReason, UserAction } from '@hecate/reflection';
 import { ExplainModal } from './ExplainModal';
 import { TimerModal } from './TimerModal';
@@ -200,7 +201,7 @@ export const CoachQueue: React.FC<CoachQueueProps> = ({
           return (
             <div
               key={ref.id}
-              className={`flex-1 min-w-[220px] border-l border-[var(--border-subtle)] flex flex-col ${
+              className={`flex-1 min-w-[220px] border-l border-[var(--border-subtle)] flex flex-col animate-in fade-in rise-in duration-140 ${
                 active ? 'bg-[var(--bg-raised)]' : ''
               }`}
             >
@@ -290,9 +291,14 @@ export const CoachQueue: React.FC<CoachQueueProps> = ({
         </div>
       </section>
 
+      <AnimatePresence>
       {undo && (
-        <div
+        <motion.div
+          key="undo"
           role="status"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: [0.23, 1, 0.32, 1] } }}
+          exit={{ opacity: 0, y: 4, transition: { duration: 0.12 } }}
           className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-[var(--bg-panel)] border border-[var(--border-strong)] text-[var(--text-primary)] px-4 py-2.5 rounded-[10px] shadow-[var(--shadow-float)] flex items-center gap-3 font-sans"
         >
           <span className="text-[13px]">{undo.label}</span>
@@ -304,8 +310,9 @@ export const CoachQueue: React.FC<CoachQueueProps> = ({
             <RotateCcw className="w-3 h-3" />
             Undo ({undo.secondsLeft}s)
           </button>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {explaining && (
         <ExplainModal

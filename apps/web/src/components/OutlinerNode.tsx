@@ -786,7 +786,7 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
               {/* Inline Supertag Autocomplete Dropdown */}
               {hashState.active && (
                 <div
-                  className="absolute z-50 left-0 top-full mt-1 w-64 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[var(--shadow-float)] font-sans text-[var(--text-primary)] select-none animate-in fade-in zoom-in-95 duration-100"
+                  className="absolute z-50 left-0 top-full mt-1 w-64 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[var(--shadow-float)] font-sans text-[var(--text-primary)] select-none origin-top-left animate-in fade-in zoom-in-95 duration-100"
                   onMouseDown={(e) => e.preventDefault()}
                 >
                   <div className="px-2 py-1 text-[12px] font-semibold text-[var(--text-faint)] border-b border-[var(--border-subtle)] mb-1 flex items-center justify-between">
@@ -857,7 +857,7 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
               {/* Inline Reference [[ Autocomplete Dropdown */}
               {bracketState.active && (
                 <div
-                  className="absolute z-50 left-0 top-full mt-1 w-72 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[var(--shadow-float)] font-sans text-[var(--text-primary)] select-none animate-in fade-in zoom-in-95 duration-100"
+                  className="absolute z-50 left-0 top-full mt-1 w-72 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[var(--shadow-float)] font-sans text-[var(--text-primary)] select-none origin-top-left animate-in fade-in zoom-in-95 duration-100"
                   onMouseDown={(e) => e.preventDefault()}
                 >
                   <div className="px-2 py-1 text-[12px] font-semibold text-[var(--text-faint)] border-b border-[var(--border-subtle)] mb-1 flex items-center justify-between">
@@ -1126,7 +1126,7 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
             </button>
 
             {commandMenuOpen && (
-              <div className="absolute right-0 top-full mt-1 z-50 w-56 max-h-72 overflow-y-auto bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[var(--shadow-float)] space-y-0.5 animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute right-0 top-full mt-1 z-50 w-56 max-h-72 overflow-y-auto bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[var(--shadow-float)] space-y-0.5 origin-top-right animate-in fade-in zoom-in-95 duration-100">
                 <div className="px-2.5 py-1 text-[12px] font-semibold text-[var(--text-faint)] border-b border-[var(--border-subtle)] mb-1">
                   Commands
                 </div>

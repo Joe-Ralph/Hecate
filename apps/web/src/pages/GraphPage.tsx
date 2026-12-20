@@ -26,6 +26,8 @@ export const GraphPage: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [data, setData] = useState<GraphData | null>(null);
   const [transform, setTransform] = useState<Transform>({ x: 0, y: 0, k: 1 });
+  /** A running camera glide; any pan or zoom by the person stops it. */
+  const cameraRaf = useRef(0);
   const [hovered, setHovered] = useState<{ node: GraphNode; x: number; y: number } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focusMode, setFocusMode] = useState(false);
@@ -157,6 +159,7 @@ export const GraphPage: React.FC = () => {
     const rect = canvas.getBoundingClientRect();
     const mx = clientX - rect.left;
     const my = clientY - rect.top;
+    cancelAnimationFrame(cameraRaf.current);
     setTransform((t) => {
       const k = Math.min(6, Math.max(0.1, t.k * factor));
       const scale = k / t.k;
@@ -343,7 +346,40 @@ export const GraphPage: React.FC = () => {
     draw();
   }, [transform, hovered, selectedId, focusMode, activeTag, search, draw]);
 
-  const fitToView = useCallback(() => {
+  /**
+   * Moves the camera to a target. Animated for the Fit button (orientation:
+   * you see where you were and where you went), instant for the automatic fit
+   * after loading and whenever the system asks for reduced motion.
+   */
+  const moveCamera = useCallback((target: Transform, animate: boolean) => {
+    cancelAnimationFrame(cameraRaf.current);
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!animate || reduce) {
+      setTransform(target);
+      return;
+    }
+    let from: Transform | null = null;
+    const start = performance.now();
+    const DURATION = 320;
+    const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+    const step = (now: number) => {
+      const p = Math.min(1, (now - start) / DURATION);
+      const e = easeOut(p);
+      setTransform((cur) => {
+        if (!from) from = cur;
+        return {
+          k: from.k + (target.k - from.k) * e,
+          x: from.x + (target.x - from.x) * e,
+          y: from.y + (target.y - from.y) * e,
+        };
+      });
+      if (p < 1) cameraRaf.current = requestAnimationFrame(step);
+    };
+    cameraRaf.current = requestAnimationFrame(step);
+  }, []);
+  useEffect(() => () => cancelAnimationFrame(cameraRaf.current), []);
+
+  const fitToView = useCallback((animate = false) => {
     const engine = engineRef.current;
     const container = containerRef.current;
     if (!engine || !container) return;
@@ -353,12 +389,15 @@ export const GraphPage: React.FC = () => {
     const bw = Math.max(1, maxX - minX);
     const bh = Math.max(1, maxY - minY);
     const k = Math.min(w / (bw + 120), h / (bh + 120), 1.2);
-    setTransform({
-      k,
-      x: w / 2 - ((minX + maxX) / 2) * k,
-      y: h / 2 - ((minY + maxY) / 2) * k,
-    });
-  }, []);
+    moveCamera(
+      {
+        k,
+        x: w / 2 - ((minX + maxX) / 2) * k,
+        y: h / 2 - ((minY + maxY) / 2) * k,
+      },
+      animate
+    );
+  }, [moveCamera]);
 
   const findNodeAt = (clientX: number, clientY: number): GraphNode | null => {
     const canvas = canvasRef.current;
@@ -425,7 +464,7 @@ export const GraphPage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={fitToView}
+              onClick={() => fitToView(true)}
               title="Fit the whole graph in view"
               className="px-2.5 py-1 rounded-[6px] flex items-center gap-1.5 text-[12px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
             >
@@ -547,6 +586,7 @@ export const GraphPage: React.FC = () => {
                 engine.reheat(0.12);
                 wake();
               } else {
+                cancelAnimationFrame(cameraRaf.current);
                 setTransform((t) => ({ ...t, x: t.x + e.movementX, y: t.y + e.movementY }));
               }
               return;

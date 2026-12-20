@@ -37,7 +37,7 @@ export const AppLoader: React.FC<AppLoaderProps> = ({
         </div>
         <div className="w-full h-1 bg-[var(--border-subtle)] rounded-full overflow-hidden">
           <div
-            className="h-full bg-[var(--accent)] transition-all duration-150 ease-out rounded-full"
+            className="h-full bg-[var(--accent)] transition-[width] duration-150 ease-out rounded-full"
             style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
           />
         </div>

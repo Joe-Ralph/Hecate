@@ -500,7 +500,7 @@ export const FieldRow: React.FC<FieldRowProps> = ({
           {/* Inline [[ Autocomplete Dropdown */}
           {bracketState.active && (
             <div
-              className="absolute left-0 top-full mt-1.5 z-50 w-72 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[var(--shadow-float)] font-sans text-[var(--text-primary)] select-none animate-in fade-in zoom-in-95 duration-100"
+              className="absolute left-0 top-full mt-1.5 z-50 w-72 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[var(--shadow-float)] font-sans text-[var(--text-primary)] select-none origin-top-left animate-in fade-in zoom-in-95 duration-100"
               onMouseDown={(e) => e.preventDefault()}
             >
               <div className="px-2 py-1 text-[12px] font-semibold text-[var(--text-faint)] border-b border-[var(--border-subtle)] mb-1 flex items-center justify-between">

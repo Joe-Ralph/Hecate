@@ -28,6 +28,7 @@ export const CardsView: React.FC<CardsViewProps> = ({
   className = '',
 }) => {
   const [draggedNodeId, setDraggedNodeId] = useState<string | null>(null);
+  const [overColumnId, setOverColumnId] = useState<string | null>(null);
 
   const safeColumns = columns || [];
   const safeNodes = nodes || [];
@@ -40,15 +41,26 @@ export const CardsView: React.FC<CardsViewProps> = ({
         return (
           <div
             key={col.id}
-            onDragOver={(e) => e.preventDefault()}
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (overColumnId !== col.id) setOverColumnId(col.id);
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node)) setOverColumnId(null);
+            }}
             onDrop={(e) => {
               e.preventDefault();
+              setOverColumnId(null);
               if (draggedNodeId) {
                 onMoveNode(draggedNodeId, col.id);
                 setDraggedNodeId(null);
               }
             }}
-            className="w-72 min-w-[288px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex flex-col font-sans"
+            className={`w-72 min-w-[288px] rounded-[10px] border flex flex-col font-sans transition-colors duration-120 ${
+              overColumnId === col.id && draggedNodeId
+                ? 'bg-[var(--bg-hover)] border-[var(--border-accent)]'
+                : 'bg-[var(--bg-surface)] border-[var(--border-subtle)]'
+            }`}
           >
             {/* Column Header */}
             <div className="p-3 border-b border-[var(--border-subtle)] flex items-center justify-between">
@@ -91,8 +103,14 @@ export const CardsView: React.FC<CardsViewProps> = ({
                     key={node.id}
                     draggable
                     onDragStart={() => setDraggedNodeId(node.id)}
+                    onDragEnd={() => {
+                      setDraggedNodeId(null);
+                      setOverColumnId(null);
+                    }}
                     onClick={() => onNodeClick?.(node.id)}
-                    className="p-3 bg-[var(--bg-app)] border border-[var(--border-subtle)] hover:border-[var(--text-faint)] cursor-pointer active:scale-98 transition-all duration-100 group select-none"
+                    className={`p-3 rounded-[8px] bg-[var(--bg-app)] border border-[var(--border-subtle)] hover:border-[var(--text-faint)] cursor-pointer group select-none animate-in fade-in zoom-in-95 transition-[opacity,border-color] duration-120 ${
+                      draggedNodeId === node.id ? 'opacity-40' : ''
+                    }`}
                   >
                     <div className="text-[13px] font-medium text-[var(--text-primary)] mb-1 leading-snug">
                       {node.content || <span className="italic text-[var(--text-faint)]">Untitled</span>}
@@ -100,7 +118,7 @@ export const CardsView: React.FC<CardsViewProps> = ({
 
                     {node.done_at && (
                       <div className="text-[11px] font-mono text-[var(--green)] mt-2">
-                        COMPLETED
+                        Done
                       </div>
                     )}
                   </div>

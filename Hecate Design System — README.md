@@ -22,7 +22,7 @@ Code reference: `apps/web/src/index.css` (tokens), `packages/ui/src/tokens.ts` (
 5. **Sentence case everywhere.** No uppercase labels, no letter-spaced captions. Uppercase is allowed only inside `<kbd>` keys.
 6. **Every action has a key, every key has a visible hint.** The queue shows its keys; buttons with shortcuts say so in their `title`.
 7. **Say where things came from.** A suggestion names the note it came from; an auto-created task says "from your note" with Undo.
-8. **Quiet motion.** Colour and opacity changes only, 120 to 160 ms. No bounces, no slides longer than 4 px.
+8. **Quiet motion.** Motion only explains a change: something opened, moved or finished. Fast (120 to 240 ms), ease-out, no bounces, no loops, and none at all for keyboard shortcuts or anything done many times a minute.
 
 ---
 
@@ -131,14 +131,27 @@ Don't: use mono for sentences, labels or headings; use sizes outside this table;
 
 ### 2.5 Motion
 
-| Interaction | Duration | Easing |
-| --- | --- | --- |
-| Hover and focus colour | 120 ms | ease-out |
-| Expand and collapse children | 160 ms | ease-in-out |
-| Menu or popover open | 140 ms, fade plus 4 px rise | ease-out |
-| Task done (check, row to 50% opacity) | 240 ms | ease-in-out |
+Hecate is a productivity tool, so motion follows the restraint of fast work apps: it shows what changed and gets out of the way. The project ships the `design-motion-principles` skill in `.claude/skills/`: use its Create mode for new motion and its Audit mode before a release, weighted Emil Kowalski first, Jakub Krehel second.
 
-`prefers-reduced-motion` turns all of it off (global rule in `index.css`).
+**Tokens** (`index.css`): `--ease-out` `cubic-bezier(0.23, 1, 0.32, 1)` for anything arriving, `--ease-in-out` `cubic-bezier(0.77, 0, 0.175, 1)` for things changing in place, `--motion-fast` 120 ms, `--motion-base` 160 ms, `--motion-slow` 240 ms.
+
+| Interaction | Motion | Duration | How |
+| --- | --- | --- | --- |
+| Hover and focus colour | colour only | 120 ms | `transition-colors duration-120` |
+| Menu, popover, date picker | fade, scale from 0.96, from the trigger's corner | 100 to 120 ms | `origin-top-left animate-in fade-in zoom-in-95 duration-100` |
+| Dialog opened by a click | fade, scale from 0.96 | 120 to 140 ms | `animate-in fade-in zoom-in-95 duration-120` |
+| Command bar, shortcuts sheet (keyboard) | none | 0 | keyboard actions never animate |
+| Side panel opens | fade, 8 px slide from the right | 180 ms | Motion `AnimatePresence` in `App.tsx` |
+| Side panel closes | fade | 120 ms | exits are quicker and smaller than entries |
+| Panel view switch | fade | 120 ms | `animate-in fade-in` keyed on the view |
+| Outline expand and collapse | none | 0 | done hundreds of times a day |
+| Task done | row to 50% opacity, struck through | 240 ms | `transition-opacity` |
+| Suggestion card arrives | fade, 4 px rise | 140 ms | `animate-in fade-in rise-in` |
+| Undo note | fade, 8 px rise; leaves with fade | 200 / 120 ms | Motion `AnimatePresence` |
+| Card dragged | source to 40% opacity, target column highlights, card settles with a fade on drop | 120 ms | `CardsView` |
+| Graph Fit | camera glides | 320 ms, ease-out cubic | `moveCamera` in `GraphPage`; any pan or zoom stops it |
+
+**Rules:** animate `transform` and `opacity` only (a progress bar's width is the one exception). Never start a scale below 0.9. No looping pulses or spinners except while something is actually loading or refreshing. Use custom curves, never bare `ease`. Every animation respects `prefers-reduced-motion`: the global rule in `index.css` covers CSS, `MotionConfig reducedMotion="user"` covers Motion, and the graph camera checks the media query itself.
 
 ### 2.6 Focus and accessibility
 

@@ -36,7 +36,7 @@ export const Bullet: React.FC<BulletProps> = ({
       className={`w-5 h-5 flex items-center justify-center cursor-pointer select-none group shrink-0 ${className}`}
     >
       <div
-        className={`rounded-full transition-all duration-120 ${
+        className={`rounded-full transition-colors duration-120 ${
           hasChildren
             ? isCollapsed
               ? 'w-[7px] h-[7px] bg-[var(--text-muted)] ring-[4px] ring-[var(--bg-active)] group-hover:bg-[var(--accent)]'

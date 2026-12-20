@@ -75,7 +75,7 @@ export const TagChip: React.FC<TagChipProps> = ({
 
       {open && (
         <div
-          className="absolute z-50 right-0 top-full mt-1.5 w-48 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 font-sans text-[13px] text-[var(--text-primary)] shadow-[var(--shadow-float)] animate-in fade-in zoom-in-95 duration-120"
+          className="absolute z-50 right-0 top-full mt-1.5 w-48 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 font-sans text-[13px] text-[var(--text-primary)] shadow-[var(--shadow-float)] origin-top-right animate-in fade-in zoom-in-95 duration-120"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="px-2.5 py-1 text-[12px] font-semibold text-[var(--text-muted)] border-b border-[var(--border-subtle)] mb-1">

@@ -62,7 +62,7 @@ export const ReflectionCard: React.FC<ReflectionCardProps> = ({
 
   return (
     <div
-      className={`group relative bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-all duration-150 font-sans text-[var(--text-primary)] rounded-[10px] ${
+      className={`group relative bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors duration-150 font-sans text-[var(--text-primary)] rounded-[10px] ${
         isFeatured ? 'p-5 shadow-lg border-[var(--border-strong)]/60' : 'p-3.5'
       } ${className}`}
       onKeyDown={(e) => {

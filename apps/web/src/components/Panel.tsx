@@ -341,7 +341,8 @@ export const Panel: React.FC<PanelProps> = ({
             </>
           )}
 
-          {/* Views */}
+          {/* Views: a short fade when the view changes, so the switch reads as one surface changing */}
+          <div key={panel.view} className="animate-in fade-in duration-120">
           {panel.view === 'list' && (
             <div className="space-y-1">
               {children.map((child) => (
@@ -463,6 +464,8 @@ export const Panel: React.FC<PanelProps> = ({
               }}
             />
           )}
+
+          </div>
 
           {/* References (backlinks) — editable in place */}
           {showBacklinks && backlinks.length > 0 && (

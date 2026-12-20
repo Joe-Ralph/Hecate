@@ -121,7 +121,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
   return (
     <div
-      className={`w-[280px] bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-3 shadow-[var(--shadow-float)] font-sans text-[var(--text-primary)] select-none z-50 animate-in fade-in zoom-in-95 duration-120 ${className}`}
+      className={`w-[280px] bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-3 shadow-[var(--shadow-float)] font-sans text-[var(--text-primary)] select-none z-50 origin-top-left animate-in fade-in zoom-in-95 duration-120 ${className}`}
       onClick={(e) => e.stopPropagation()}
     >
       {/* Direct Date Input Bar for Rapid Typing (e.g. DOB) */}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useWorkspaceStore } from './store/workspaceStore';
 import { connectDesktop, isDesktop } from './platform/desktop';
 import { Sidebar } from './components/Sidebar';
@@ -490,6 +491,7 @@ export const App: React.FC = () => {
       !window.matchMedia('(prefers-color-scheme: light)').matches);
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="flex h-screen w-screen overflow-hidden bg-[var(--bg-app)] text-[var(--text-primary)] select-none font-sans">
       {/* Column 1: Sidebar (232px / 56px) */}
       <Sidebar
@@ -556,9 +558,16 @@ export const App: React.FC = () => {
 
           {activeNav === 'panels' && (
             <div className="flex-1 flex overflow-hidden gap-2.5">
+              <AnimatePresence initial={false}>
               {store.activePanels.map((panel, idx) => (
-                <Panel
+                <motion.div
                   key={panel.id}
+                  className="flex-1 min-w-0 h-full flex"
+                  initial={{ opacity: 0, x: 8 }}
+                  animate={{ opacity: 1, x: 0, transition: { duration: 0.18, ease: [0.23, 1, 0.32, 1] } }}
+                  exit={{ opacity: 0, transition: { duration: 0.12, ease: [0.23, 1, 0.32, 1] } }}
+                >
+                <Panel
                   panel={panel}
                   panelIndex={idx}
                   totalPanels={store.activePanels.length}
@@ -569,7 +578,9 @@ export const App: React.FC = () => {
                   onClosePanel={(i) => store.closePanel(i)}
                   onOpenMovePicker={() => store.requestMoveNodes([...store.selectedNodeIds])}
                 />
+                </motion.div>
               ))}
+              </AnimatePresence>
             </div>
           )}
 
@@ -768,5 +779,6 @@ export const App: React.FC = () => {
         />
       )}
     </div>
+    </MotionConfig>
   );
 };

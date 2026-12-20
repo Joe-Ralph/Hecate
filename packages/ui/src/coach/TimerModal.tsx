@@ -65,7 +65,7 @@ export const TimerModal: React.FC<TimerModalProps> = ({
         {/* 2px Determinate Progress Track */}
         <div className="w-full h-[2px] bg-[var(--border-subtle)] mb-6">
           <div
-            className="h-full bg-[var(--text-primary)] transition-all duration-300 ease-out"
+            className="h-full bg-[var(--text-primary)] transition-[width] duration-1000 ease-linear"
             style={{ width: `${progress}%` }}
           />
         </div>

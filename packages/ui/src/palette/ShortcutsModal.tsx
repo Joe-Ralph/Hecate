@@ -63,7 +63,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] shadow-[var(--shadow-float)] text-[var(--text-primary)] font-sans p-6 relative max-h-[85vh] overflow-y-auto animate-in fade-in duration-140"
+        className="w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] shadow-[var(--shadow-float)] text-[var(--text-primary)] font-sans p-6 relative max-h-[85vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <button

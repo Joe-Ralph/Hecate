@@ -30,7 +30,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
             <span className="text-[var(--text-muted)]">Saved locally</span>
           )}
           {saveStatus === 'saving' && (
-            <span className="text-[var(--accent)] animate-pulse">Saving…</span>
+            <span className="text-[var(--accent)]">Saving…</span>
           )}
           {saveStatus === 'error' && (
             <button
@@ -59,7 +59,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
         {/* Active Timer Pill if running */}
         {activeTimerLabel && (
           <div className="flex items-center space-x-1.5 px-2 py-0.5 rounded-[4px] bg-[var(--bg-accent-dim)] border border-[var(--border-accent)] text-[var(--accent)]">
-            <Timer className="w-3 h-3 animate-spin" strokeWidth={2} />
+            <Timer className="w-3 h-3" strokeWidth={2} />
             <span>{activeTimerLabel}</span>
           </div>
         )}

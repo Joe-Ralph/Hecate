@@ -87,7 +87,7 @@ export const ExplainModal: React.FC<ExplainModalProps> = ({
                     </div>
                     <div className="w-full h-1.5 bg-[var(--bg-hover)] rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-[var(--accent)] rounded-full transition-all duration-300"
+                        className="h-full bg-[var(--accent)] rounded-full transition-[width] duration-240 ease-out"
                         style={{ width: `${Math.min(100, Math.max(0, percentage))}%` }}
                       />
                     </div>

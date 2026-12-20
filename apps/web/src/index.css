@@ -188,6 +188,31 @@ body {
   background: var(--muted);
 }
 
+/* Motion (design system 2.5). Productivity tool: fast, quiet, no bounce.
+   Enter animations use the classes below; they used to come from a Tailwind
+   plugin that was never installed, so every menu and dialog popped in. */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --motion-fast: 120ms;
+  --motion-base: 160ms;
+  --motion-slow: 240ms;
+}
+
+@keyframes hx-enter {
+  from {
+    opacity: var(--hx-enter-opacity, 1);
+    transform: translate3d(0, var(--hx-enter-y, 0), 0) scale(var(--hx-enter-scale, 1));
+  }
+}
+.animate-in {
+  animation: hx-enter var(--tw-duration, var(--motion-base)) var(--ease-out) both;
+}
+.fade-in { --hx-enter-opacity: 0; }
+.zoom-in-95 { --hx-enter-scale: 0.96; }
+.slide-in-from-bottom-2 { --hx-enter-y: 6px; }
+.rise-in { --hx-enter-y: 4px; }
+
 /* Reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   * {
