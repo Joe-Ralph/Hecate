@@ -178,7 +178,7 @@ export const TableView: React.FC<TableViewProps> = ({
           <thead>
             <tr className="bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] text-[12px] font-semibold text-[var(--text-faint)]">
               <th className="py-2.5 px-3 border-r border-[var(--border-subtle)] w-12 text-center">#</th>
-              {headerCell('title', 'TITLE', 'min-w-[240px]')}
+              {headerCell('title', 'Title', 'min-w-[240px]')}
               {visibleColumns.map((col) => headerCell(col.id, col.name, 'min-w-[140px]'))}
             </tr>
           </thead>

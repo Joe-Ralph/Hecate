@@ -55,7 +55,8 @@ export interface WorkspaceState {
   // Actions
   init: () => Promise<void>;
   setActiveNav: (nav: 'home' | 'panels' | 'library' | 'calendar' | 'graph' | 'reflections' | 'trash' | 'settings') => void;
-  openNode: (nodeId: string, openInSidePanel?: boolean) => void;
+  /** Opens a node in a panel; `view` picks the view to show it in (and saves it for that node). */
+  openNode: (nodeId: string, openInSidePanel?: boolean, view?: 'list' | 'table' | 'cards' | 'calendar') => void;
   zoomInto: (panelIndex: number, nodeId: string) => void;
   zoomToDepth: (panelIndex: number, depth: number) => void;
   zoomOut: (panelIndex: number) => void;
@@ -351,7 +352,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
   },
 
-  openNode: (nodeId: string, openInSidePanel = false) => {
+  openNode: (nodeId: string, openInSidePanel = false, view) => {
     get().reflectionEngine?.markNodeOpened(nodeId);
     const { activePanels, activePanelIndex } = get();
     if (openInSidePanel) {
@@ -381,18 +382,25 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       set({ activePanels: updated, activeNav: 'panels' });
     }
 
+    if (view) {
+      const idx = get().activePanels.findIndex((p) => p.nodeId === nodeId);
+      if (idx !== -1) get().setPanelView(idx, view);
+      return;
+    }
+
     // Restore persisted view preference for this node (REQ-5.3)
     const { db } = get();
     if (db) {
       db.nodes.getById(nodeId).then((n) => {
-        const v = n?.meta?.viewConfig?.view;
-        if (v && ['list', 'table', 'cards', 'calendar'].includes(v)) {
-          const idx = get().activePanelIndex;
-          const panels = [...get().activePanels];
-          if (panels[idx] && panels[idx].nodeId === nodeId) {
-            panels[idx] = { ...panels[idx], view: v };
-            set({ activePanels: panels });
-          }
+        // A node shows in the view last chosen for it, or as an outline. It never
+        // inherits the view of whatever the panel showed before it.
+        const saved = n?.meta?.viewConfig?.view;
+        const v = saved && ['list', 'table', 'cards', 'calendar'].includes(saved) ? saved : 'list';
+        const panels = [...get().activePanels];
+        const idx = panels.findIndex((p) => p.nodeId === nodeId);
+        if (idx !== -1 && panels[idx].view !== v) {
+          panels[idx] = { ...panels[idx], view: v };
+          set({ activePanels: panels });
         }
       });
     }

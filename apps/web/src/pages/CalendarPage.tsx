@@ -3,6 +3,7 @@ import { CalendarDays } from 'lucide-react';
 import { NodeRecord } from '@hecate/core';
 import { CalendarView } from '@hecate/ui';
 import { useWorkspaceStore } from '../store/workspaceStore';
+import { isoDateIn, resolveFieldType } from '../components/views/viewData';
 
 export const CalendarPage: React.FC = () => {
   const store = useWorkspaceStore();
@@ -32,12 +33,48 @@ export const CalendarPage: React.FC = () => {
       }
 
       const dateMap = new Map<string, string>();
+      const shown = new Map<string, NodeRecord>();
       for (const row of childRows) {
         dateMap.set(row.id, row.day_iso);
+        shown.set(row.id, row as NodeRecord);
+      }
+
+      // Notes with a date field (a task's Due, a meeting's Date) show on that
+      // date too, the same way a panel's calendar view places them.
+      const defRows = await store.db.adapter.query<any>(
+        "SELECT id, content, meta FROM node WHERE kind = 'fieldDef' AND deleted_at IS NULL"
+      );
+      const dateDefIds = new Set(
+        defRows
+          .filter((d) => {
+            const meta = d.meta ? JSON.parse(d.meta) : {};
+            return resolveFieldType(d.content || '', meta.type || 'text', meta.options || []).type === 'date';
+          })
+          .map((d) => d.id as string)
+      );
+      if (dateDefIds.size > 0) {
+        const valueRows = await store.db.adapter.query<any>(
+          `SELECT f.parent_id AS node_id, f.meta AS field_meta, v.content AS value
+           FROM node f
+           JOIN node v ON v.parent_id = f.id
+           JOIN node n ON n.id = f.parent_id
+           WHERE f.kind = 'field' AND f.deleted_at IS NULL AND v.deleted_at IS NULL AND n.deleted_at IS NULL`
+        );
+        for (const row of valueRows) {
+          const defId = row.field_meta ? JSON.parse(row.field_meta).fieldDefId : null;
+          const iso = defId && dateDefIds.has(defId) ? isoDateIn(row.value) : null;
+          if (!iso) continue;
+          if (!shown.has(row.node_id)) {
+            const node = await store.db.nodes.getById(row.node_id);
+            if (!node) continue;
+            shown.set(node.id, node);
+          }
+          dateMap.set(row.node_id, iso);
+        }
       }
 
       setDayNodeByIso(byIso);
-      setDayChildren(childRows as NodeRecord[]);
+      setDayChildren(Array.from(shown.values()));
       setDateByNodeId(dateMap);
     }
     load();

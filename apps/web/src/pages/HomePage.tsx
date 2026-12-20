@@ -1,10 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, ChevronRight } from 'lucide-react';
+import { Calendar, ChevronRight, List, Table as TableIcon, Kanban } from 'lucide-react';
 import { NodeRecord } from '@hecate/core';
 import { CaptureBar } from '@hecate/ui';
 import { useWorkspaceStore } from '../store/workspaceStore';
 import { OutlinerNode } from '../components/OutlinerNode';
 import { getISOWeek, getISOWeekYear } from 'date-fns';
+
+const TODAY_VIEWS = [
+  { id: 'list', icon: List, label: 'List' },
+  { id: 'table', icon: TableIcon, label: 'Table' },
+  { id: 'cards', icon: Kanban, label: 'Cards' },
+  { id: 'calendar', icon: Calendar, label: 'Calendar' },
+] as const;
 
 export interface HomePageProps {
   onOpenNodePicker?: (nodeId: string) => void;
@@ -89,9 +96,37 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="text-[11px] font-mono text-[var(--text-muted)] mb-1.5">
             Calendar / {getISOWeekYear(today)} / Week {getISOWeek(today)}
           </div>
-          <h1 className="text-[28px] font-bold leading-[36px] tracking-[-0.02em] text-[var(--text-primary)] flex items-center space-x-2">
-            <span>{todayNode?.content || formattedDate}</span>
-          </h1>
+          <div className="flex items-center justify-between gap-4">
+            <h1 className="text-[28px] font-bold leading-[36px] tracking-[-0.02em] text-[var(--text-primary)] flex items-center space-x-2">
+              <span>{todayNode?.content || formattedDate}</span>
+            </h1>
+            {/* Same views as any panel: Outline here, the others open today's note in a panel */}
+            <div className="flex items-center p-0.5 bg-[var(--bg-track)] border border-[var(--border-subtle)] rounded-[8px]" role="group" aria-label="View">
+              {TODAY_VIEWS.map((v) => {
+                const Icon = v.icon;
+                const active = v.id === 'list';
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    aria-pressed={active}
+                    title={`${v.label} view`}
+                    onClick={() => {
+                      if (v.id !== 'list' && store.todayNodeId) store.openNode(store.todayNodeId, false, v.id);
+                    }}
+                    className={`px-2.5 py-1 rounded-[6px] flex items-center space-x-1.5 text-[12px] font-medium cursor-pointer transition-colors duration-120 ${
+                      active
+                        ? 'bg-[var(--bg-segment)] text-[var(--text-primary)] shadow-xs'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" strokeWidth={2} />
+                    <span className="hidden md:inline">{v.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           {/* One-line summary counts */}
           <div className="text-[13px] text-[var(--text-muted)] mt-2 flex items-center space-x-2">

@@ -15,9 +15,10 @@ import {
   Trash2,
 } from 'lucide-react';
 import { NodeRecord, formatDate, FieldOption } from '@hecate/core';
-import { TableView, CardsView, CalendarView, CaptureBar, TableColumn } from '@hecate/ui';
+import { TableView, CardsView, CalendarView, CaptureBar } from '@hecate/ui';
 import { OutlinerNode } from './OutlinerNode';
 import { QueryBuilder } from './QueryBuilder';
+import { loadViewData, ViewData } from './views/viewData';
 import { useWorkspaceStore, PanelState } from '../store/workspaceStore';
 
 export interface PanelProps {
@@ -53,14 +54,9 @@ export const Panel: React.FC<PanelProps> = ({
   const [searchError, setSearchError] = useState<string | null>(null);
   const isSearchPanel = rootNode?.kind === 'search';
 
-  // Field metadata for Table/Cards/Calendar views (REQ-5.3)
-  const [fieldColumns, setFieldColumns] = useState<TableColumn[]>([]);
-  const [cellValues, setCellValues] = useState<Record<string, Record<string, string>>>({});
-  const [groupFieldDef, setGroupFieldDef] = useState<{
-    id: string;
-    options: FieldOption[];
-  } | null>(null);
-  const [dateFieldDefId, setDateFieldDefId] = useState<string | null>(null);
+  // Fields, display values and calendar dates for Table/Cards/Calendar views (REQ-5.3).
+  // Every view reads this one result, so the same notes show in each.
+  const [viewData, setViewData] = useState<ViewData | null>(null);
   const zoomPath = panel.zoomPath || [];
   const effectiveRootId =
     zoomPath.length > 0 ? zoomPath[zoomPath.length - 1] : panel.nodeId;
@@ -136,60 +132,28 @@ export const Panel: React.FC<PanelProps> = ({
     };
   }, [panel.nodeId, effectiveRootId, zoomPath.join('/'), store.version, store.db]);
 
-  // Load field values for all visible children (drives Table/Cards/Calendar views)
+  // Load field values and dates for all visible children (drives Table/Cards/Calendar views)
   useEffect(() => {
     if (!store.db) return;
     let cancelled = false;
-
-    async function loadFields() {
-      if (!store.db) return;
-      const cols = new Map<string, { name: string; type: string; options: FieldOption[] }>();
-      const values: Record<string, Record<string, string>> = {};
-
-      for (const child of children) {
-        values[child.id] = {};
-        const kids = await store.db.nodes.getChildren(child.id);
-        for (const f of kids.filter((k) => k.kind === 'field')) {
-          const defId = f.meta?.fieldDefId;
-          if (!defId) continue;
-          if (!cols.has(defId)) {
-            const def = await store.db.nodes.getById(defId);
-            cols.set(defId, {
-              name: def?.content || 'Field',
-              type: def?.meta?.type || 'text',
-              options: def?.meta?.options || [],
-            });
-          }
-          const vals = await store.db.nodes.getChildren(f.id);
-          values[child.id][defId] = vals[0]?.content || '';
-        }
-      }
-
-      if (!cancelled) {
-        setFieldColumns(
-          Array.from(cols.entries()).map(([id, c]) => ({ id, name: c.name, fieldDefId: id }))
-        );
-        setCellValues(values);
-        const optionsField = Array.from(cols.entries()).find(([, c]) => c.type === 'options');
-        setGroupFieldDef(optionsField ? { id: optionsField[0], options: optionsField[1].options } : null);
-        const dateField = Array.from(cols.entries()).find(([, c]) => c.type === 'date');
-        setDateFieldDefId(dateField ? dateField[0] : null);
-      }
-    }
-
-    loadFields();
+    loadViewData(store.db as any, children).then((data) => {
+      if (!cancelled) setViewData(data);
+    });
     return () => {
       cancelled = true;
     };
-  }, [children.map((c) => c.id).join(','), store.version, store.db]);
+  }, [children.map((c) => `${c.id}:${c.updated_at}`).join(','), store.version, store.db]);
 
+  const fieldColumns = (viewData?.columns || []).map((c) => ({ id: c.id, name: c.name, fieldDefId: c.id }));
+  const groupFieldDef = viewData?.groupField || null;
+  const dateFieldDefId = viewData?.dateField?.id || null;
   const tableCellValues = Object.fromEntries(
     children.map((c) => [
       c.id,
       {
-        created_at: new Date(c.created_at).toLocaleDateString(),
-        updated_at: new Date(c.updated_at).toLocaleDateString(),
-        ...cellValues[c.id],
+        created_at: new Date(c.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+        updated_at: new Date(c.updated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+        ...(viewData?.display[c.id] || {}),
       },
     ])
   );
@@ -322,9 +286,10 @@ export const Panel: React.FC<PanelProps> = ({
         </div>
       </div>
 
-      {/* Main Content Area: max-width 760px with 32px side padding */}
+      {/* Main Content Area: the outline keeps a 760px reading width; table, cards
+          and calendar use the panel's full width so their columns are not cut off */}
       <div className="flex-1 overflow-y-auto px-7 py-6">
-        <div className="max-w-[760px] mx-auto space-y-6">
+        <div className={`${panel.view === 'list' ? 'max-w-[760px]' : 'max-w-[1200px]'} mx-auto space-y-6`}>
           {/* Page Title */}
           <div className="pb-2">
             <h1 className="text-[28px] font-bold leading-[36px] tracking-[-0.02em] text-[var(--text-primary)] flex items-center space-x-2.5">
@@ -426,15 +391,18 @@ export const Panel: React.FC<PanelProps> = ({
             <TableView
               nodes={children}
               columns={[
+                ...fieldColumns,
                 { id: 'created_at', name: 'Created' },
                 { id: 'updated_at', name: 'Updated' },
-                ...fieldColumns,
               ]}
               cellValues={tableCellValues}
               onNodeClick={(id) => store.openNode(id)}
               onCellEdit={(nodeId, colId, val) => {
                 if (colId === 'created_at' || colId === 'updated_at') return;
-                store.setFieldValue(nodeId, colId, val);
+                // A date typed as 2026-12-24 is stored the way the date picker stores it
+                const col = viewData?.columns.find((c) => c.id === colId);
+                const v = col?.type === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(val.trim()) ? `[[date:${val.trim()}]]` : val;
+                store.setFieldValue(nodeId, colId, v);
               }}
             />
           )}
@@ -459,7 +427,9 @@ export const Panel: React.FC<PanelProps> = ({
               nodes={children}
               getNodeColumnId={(n) =>
                 groupFieldDef
-                  ? cellValues[n.id]?.[groupFieldDef.id] || '__none'
+                  ? groupFieldDef.options.some((o) => o.label === viewData?.raw[n.id]?.[groupFieldDef.id])
+                    ? viewData!.raw[n.id][groupFieldDef.id]
+                    : '__none'
                   : n.done_at
                     ? 'done'
                     : 'todo'
@@ -476,13 +446,7 @@ export const Panel: React.FC<PanelProps> = ({
           {panel.view === 'calendar' && (
             <CalendarView
               nodes={children}
-              getNodeDate={(n) => {
-                const fieldVal = dateFieldDefId ? cellValues[n.id]?.[dateFieldDefId] : null;
-                const m = (fieldVal || n.content).match(
-                  /\[\[date:(\d{4}-\d{2}-\d{2})\]\]|(\d{4}-\d{2}-\d{2})/
-                );
-                return m ? m[1] || m[2] : null;
-              }}
+              getNodeDate={(n) => viewData?.dates[n.id] ?? null}
               onNodeClick={(id) => store.openNode(id)}
               onNodeReschedule={async (nodeId, dateIso) => {
                 if (dateFieldDefId) {

@@ -36,8 +36,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const jumpToday = () => setCurrentDate(new Date());
 
   const monthNames = [
-    'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
-    'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER',
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
   ];
 
   // Group nodes by date
@@ -50,7 +50,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     }
   }
 
-  const daysOfWeek = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   return (
     <div className={`w-full bg-[var(--bg-app)] border border-[var(--border-subtle)] font-sans ${className}`}>
@@ -65,7 +65,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             onClick={jumpToday}
             className="text-[12px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] px-2 py-0.5 border border-[var(--border-strong)] hover:border-[var(--text-primary)] cursor-pointer"
           >
-            TODAY
+            Today
           </button>
         </div>
 
