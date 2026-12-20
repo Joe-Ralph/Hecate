@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { displayText } from '@hecate/core';
+import { loadReferencedTitles } from './store/titles';
 import { useWorkspaceStore } from './store/workspaceStore';
 import { connectDesktop, isDesktop } from './platform/desktop';
 import { Sidebar } from './components/Sidebar';
@@ -226,11 +228,12 @@ export const App: React.FC = () => {
       return;
     }
     const results = await store.db.search.globalSearch(q, { tagId: tagId ?? undefined });
+    const titles = await loadReferencedTitles(store.db.adapter as any, results.map((n) => n.content));
     setNodeSearchItems(
       results.map((n) => ({
         id: `node-${n.id}`,
         group: 'NODES' as const,
-        title: n.content.trim() || 'Untitled Node',
+        title: displayText(n.content, (id) => titles.get(id)) || 'Untitled',
         subtitle: n.kind,
         onSelect: () => store.openNode(n.id),
         onSelectSplit: () => store.openNode(n.id, true),

@@ -4,6 +4,8 @@
  */
 
 import { HecateDatabase } from '@hecate/storage';
+import { displayText } from '@hecate/core';
+import { loadReferencedTitles } from '../../store/titles';
 
 export interface GraphNode {
   id: string;
@@ -81,9 +83,17 @@ export async function buildGraphData(db: HecateDatabase): Promise<GraphData> {
     for (const child of children) addLink(parent, child, 'hierarchy');
   }
 
+  // Labels read as names: [[node:…]] becomes the referenced note's title, [[date:…]] a date
+  const rawById = new Map<string, string>(rows.map((r: any) => [r.id, r.content || '']));
+  // References can point outside the drawn notes (a tag, a field value): read those names too
+  const outside = await loadReferencedTitles(
+    db.adapter as any,
+    rows.map((r: any) => r.content).filter((c: string) => c && c.includes('[['))
+  );
+  const titleOf = (id: string) => rawById.get(id) ?? outside.get(id);
   const nodes: GraphNode[] = rows.map((r: any) => ({
     id: r.id,
-    title: r.content || 'Untitled',
+    title: displayText(r.content, titleOf) || 'Untitled',
     kind: r.kind,
     tagIds: tagsByNode.get(r.id)?.ids || [],
     tagNames: tagsByNode.get(r.id)?.names || [],

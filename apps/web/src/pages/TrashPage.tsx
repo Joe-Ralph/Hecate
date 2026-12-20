@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { Trash2, RotateCcw, AlertTriangle } from 'lucide-react';
 import { NodeRecord } from '@hecate/core';
 import { useWorkspaceStore } from '../store/workspaceStore';
+import { useDisplayText } from '../store/useDisplayText';
 
 export const TrashPage: React.FC = () => {
   const store = useWorkspaceStore();
   const [trashNodes, setTrashNodes] = useState<NodeRecord[]>([]);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmEmptyTrash, setConfirmEmptyTrash] = useState(false);
+  const show = useDisplayText(trashNodes.map((n) => n.content));
 
   useEffect(() => {
     if (!store.db) return;
@@ -98,7 +100,7 @@ export const TrashPage: React.FC = () => {
               >
                 <div className="min-w-0 flex-1 mr-4">
                   <div className="font-medium text-[var(--text-muted)] line-through truncate">
-                    {n.content || 'Untitled'}
+                    {show(n.content) || 'Untitled'}
                   </div>
                   <div className="text-[11px] font-mono text-[var(--text-faint)] mt-0.5">
                     Deleted {n.deleted_at ? new Date(n.deleted_at).toLocaleString() : ''}

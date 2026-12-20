@@ -19,6 +19,7 @@ import { TableView, CardsView, CalendarView, CaptureBar } from '@hecate/ui';
 import { OutlinerNode } from './OutlinerNode';
 import { QueryBuilder } from './QueryBuilder';
 import { loadViewData, ViewData } from './views/viewData';
+import { useDisplayText } from '../store/useDisplayText';
 import { useWorkspaceStore, PanelState } from '../store/workspaceStore';
 
 export interface PanelProps {
@@ -31,6 +32,14 @@ export interface PanelProps {
   onEditSupertag?: (tagDefId: string) => void;
   onClosePanel?: (panelIndex: number) => void;
   onOpenMovePicker?: () => void;
+}
+
+/** "Sun, 20 Dec 2026" for a day note's ISO title. */
+function formatDayTitle(iso: string): string {
+  const d = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(d.getTime())
+    ? iso
+    : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export const Panel: React.FC<PanelProps> = ({
@@ -144,6 +153,10 @@ export const Panel: React.FC<PanelProps> = ({
     };
   }, [children.map((c) => `${c.id}:${c.updated_at}`).join(','), store.version, store.db]);
 
+  // Names as people read them, for the header and the table, cards and calendar
+  const show = useDisplayText([rootNode?.content, ...crumbs.map((c) => c.content), ...children.map((c) => c.content)]);
+  const displayChildren = children.map((c) => ({ ...c, content: show(c.content) }));
+
   const fieldColumns = (viewData?.columns || []).map((c) => ({ id: c.id, name: c.name, fieldDefId: c.id }));
   const groupFieldDef = viewData?.groupField || null;
   const dateFieldDefId = viewData?.dateField?.id || null;
@@ -219,7 +232,7 @@ export const Panel: React.FC<PanelProps> = ({
               <ChevronRight className="w-3.5 h-3.5 text-[var(--text-faint)] shrink-0" strokeWidth={2} />
               {idx === crumbs.length - 1 ? (
                 <span className="font-medium text-[var(--text-primary)] truncate">
-                  {c.content || 'Untitled Node'}
+                  {show(c.content) || 'Untitled'}
                 </span>
               ) : (
                 <button
@@ -227,7 +240,7 @@ export const Panel: React.FC<PanelProps> = ({
                   onClick={() => store.zoomToDepth(panelIndex, idx)}
                   className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors truncate"
                 >
-                  {c.content || 'Untitled Node'}
+                  {show(c.content) || 'Untitled'}
                 </button>
               )}
             </React.Fragment>
@@ -302,7 +315,7 @@ export const Panel: React.FC<PanelProps> = ({
                   <span>#{rootNode.content}</span>
                 </>
               ) : (
-                <span>{rootNode?.content || 'Untitled'}</span>
+                <span>{rootNode?.kind === 'day' ? formatDayTitle(rootNode.content) : show(rootNode?.content) || 'Untitled'}</span>
               )}
             </h1>
             <div className="text-[13px] text-[var(--text-muted)] mt-1.5 flex items-center space-x-3">
@@ -381,7 +394,7 @@ export const Panel: React.FC<PanelProps> = ({
                   <CaptureBar
                     onCapture={handleCapture}
                     availableTags={availableTags}
-                    placeholder={`Add to ${rootNode?.content || 'this note'}…`}
+                    placeholder={`Add to ${show(rootNode?.content) || 'this note'}…`}
                   />
                 </div>
               )}
@@ -390,7 +403,7 @@ export const Panel: React.FC<PanelProps> = ({
 
           {panel.view === 'table' && (
             <TableView
-              nodes={children}
+              nodes={displayChildren}
               columns={[
                 ...fieldColumns,
                 { id: 'created_at', name: 'Created' },
@@ -425,7 +438,7 @@ export const Panel: React.FC<PanelProps> = ({
                       { id: 'done', title: 'Done', color: 'var(--green)' },
                     ]
               }
-              nodes={children}
+              nodes={displayChildren}
               getNodeColumnId={(n) =>
                 groupFieldDef
                   ? groupFieldDef.options.some((o) => o.label === viewData?.raw[n.id]?.[groupFieldDef.id])
@@ -446,7 +459,7 @@ export const Panel: React.FC<PanelProps> = ({
           )}
           {panel.view === 'calendar' && (
             <CalendarView
-              nodes={children}
+              nodes={displayChildren}
               getNodeDate={(n) => viewData?.dates[n.id] ?? null}
               onNodeClick={(id) => store.openNode(id)}
               onNodeReschedule={async (nodeId, dateIso) => {

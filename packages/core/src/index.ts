@@ -9,3 +9,4 @@ export * from './operations/undoStack';
 export * from './operations/commands';
 export * from './operations/transfer';
 export * from './date/natural';
+export * from './display';

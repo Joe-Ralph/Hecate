@@ -4,6 +4,8 @@
  */
 
 import { create } from 'zustand';
+import { displayText } from '@hecate/core';
+import { loadReferencedTitles } from './titles';
 import {
   NodeRecord,
   UndoStack,
@@ -144,7 +146,8 @@ async function resolveSourceTitles(
     try {
       const node = await db.nodes.getById(id);
       if (node) {
-        next[id] = node.content.trim() || 'Untitled Node';
+        const titles = await loadReferencedTitles(db.adapter as any, [node.content]);
+        next[id] = displayText(node.content, (rid) => titles.get(rid)) || 'Untitled';
       }
     } catch {
       // ignore
@@ -1038,7 +1041,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       set({
         sourceNodeTitles: {
           ...sourceNodeTitles,
-          [nodeId]: content.trim() || 'Untitled Node',
+          [nodeId]: displayText(content) || 'Untitled',
         },
         version: version + 1,
       });

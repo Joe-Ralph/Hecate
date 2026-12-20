@@ -14,6 +14,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import { useWorkspaceStore, getPinnedNodes } from '../store/workspaceStore';
+import { useDisplayText } from '../store/useDisplayText';
 import { NodeRecord } from '@hecate/core';
 
 export interface SidebarProps {
@@ -33,6 +34,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [supertags, setSupertags] = useState<NodeRecord[]>([]);
   const [pinnedNodes, setPinnedNodes] = useState<NodeRecord[]>([]);
   const [recentNodes, setRecentNodes] = useState<NodeRecord[]>([]);
+  const [tagCounts, setTagCounts] = useState<Record<string, number>>({});
+  const show = useDisplayText([...pinnedNodes, ...recentNodes].map((n) => n.content));
 
   useEffect(() => {
     if (!store.db) return;
@@ -45,6 +48,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
         "SELECT * FROM node WHERE kind IN ('content', 'day', 'search') AND deleted_at IS NULL AND content != '' ORDER BY updated_at DESC LIMIT 5"
       )
       .then(setRecentNodes);
+    store.db.adapter
+      .query<{ tag_def_id: string; c: number }>(
+        `SELECT nt.tag_def_id, COUNT(*) AS c FROM node_tag nt
+         JOIN node n ON n.id = nt.node_id
+         WHERE n.deleted_at IS NULL GROUP BY nt.tag_def_id`
+      )
+      .then((rows) => setTagCounts(Object.fromEntries(rows.map((r) => [r.tag_def_id, Number(r.c)]))));
   }, [store.db, store.version]);
 
   // Cards from the coach that are still waiting for an answer
@@ -323,7 +333,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   className="w-full h-7 px-2.5 rounded-[6px] flex items-center space-x-2 text-[12px] text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
                 >
                   <div className="w-1.5 h-1.5 rounded-full bg-[var(--accent)]" />
-                  <span className="truncate">{n.content || 'Untitled Node'}</span>
+                  <span className="truncate">{show(n.content) || 'Untitled'}</span>
                 </button>
               ))
             )}
@@ -345,7 +355,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   className="w-full h-7 px-2.5 rounded-[6px] flex items-center space-x-2 text-[12px] text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
                 >
                   <div className="w-1.5 h-1.5 rounded-full bg-[var(--text-faint)]" />
-                  <span className="truncate">{n.content}</span>
+                  <span className="truncate">{show(n.content)}</span>
                 </button>
               ))}
             </div>
@@ -369,7 +379,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 key={tag.id}
                 type="button"
-                onClick={() => onSelectNav('library')}
+                onClick={() => store.openNode(tag.id)}
+                title={`Open everything tagged #${tag.content}`}
                 className="w-full h-7 px-2.5 rounded-[6px] flex items-center justify-between text-[12px] text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
               >
                 <div className="flex items-center space-x-2 truncate">
@@ -377,7 +388,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <span className="truncate">{tag.content}</span>
                 </div>
                 <span className="font-mono text-[11px] text-[var(--text-faint)]">
-                  {tag.content === 'task' ? '8' : tag.content === 'book' ? '3' : '1'}
+                  {tagCounts[tag.id] ?? 0}
                 </span>
               </button>
             ))}

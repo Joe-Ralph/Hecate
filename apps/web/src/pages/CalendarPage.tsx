@@ -4,12 +4,14 @@ import { NodeRecord } from '@hecate/core';
 import { CalendarView } from '@hecate/ui';
 import { useWorkspaceStore } from '../store/workspaceStore';
 import { isoDateIn, resolveFieldType } from '../components/views/viewData';
+import { useDisplayText } from '../store/useDisplayText';
 
 export const CalendarPage: React.FC = () => {
   const store = useWorkspaceStore();
   const [dayNodeByIso, setDayNodeByIso] = useState<Map<string, NodeRecord>>(new Map());
   const [dayChildren, setDayChildren] = useState<NodeRecord[]>([]);
   const [dateByNodeId, setDateByNodeId] = useState<Map<string, string>>(new Map());
+  const show = useDisplayText(dayChildren.map((n) => n.content));
 
   // Load all day notes and the nodes created under each day
   useEffect(() => {
@@ -113,7 +115,7 @@ export const CalendarPage: React.FC = () => {
 
         {/* Month grid — click a day to open its daily note, click a chip to open that node */}
         <CalendarView
-          nodes={dayChildren}
+          nodes={dayChildren.map((n) => ({ ...n, content: show(n.content) }))}
           getNodeDate={(n) => dateByNodeId.get(n.id) ?? null}
           onDayClick={handleDayClick}
           onNodeClick={(id) => store.openNode(id)}
