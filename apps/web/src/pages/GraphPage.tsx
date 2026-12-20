@@ -139,6 +139,65 @@ export const GraphPage: React.FC = () => {
   }, [data, transform, hovered, selectedId, focusMode, activeTag, search]);
   drawRef.current = draw;
 
+  /**
+   * Zoom around a screen point. Wheel and pinch listeners are attached
+   * natively (not through React) so they can be non-passive: that is what
+   * lets preventDefault stop a trackpad pinch from zooming the whole page.
+   */
+  const zoomAt = useCallback((clientX: number, clientY: number, factor: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas || !Number.isFinite(factor) || factor <= 0) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = clientX - rect.left;
+    const my = clientY - rect.top;
+    setTransform((t) => {
+      const k = Math.min(6, Math.max(0.1, t.k * factor));
+      const scale = k / t.k;
+      return { k, x: mx - (mx - t.x) * scale, y: my - (my - t.y) * scale };
+    });
+  }, []);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    // Mouse wheel and two-finger scroll zoom; a trackpad pinch arrives as
+    // ctrl+wheel (Chrome, Edge, Firefox) with small deltas, so it gets a
+    // stronger factor to feel the same.
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+      const factor = Math.exp(-e.deltaY * unit * (e.ctrlKey ? 0.01 : 0.0012));
+      zoomAt(e.clientX, e.clientY, factor);
+    };
+    // Safari and the macOS desktop app (WebKit) report pinch as gesture events
+    let lastScale = 1;
+    const onGestureStart = (e: Event) => {
+      e.preventDefault();
+      lastScale = 1;
+    };
+    const onGestureChange = (e: Event) => {
+      e.preventDefault();
+      const g = e as Event & { scale: number; clientX?: number; clientY?: number };
+      const rect = el.getBoundingClientRect();
+      const x = g.clientX ?? rect.left + rect.width / 2;
+      const y = g.clientY ?? rect.top + rect.height / 2;
+      zoomAt(x, y, g.scale / lastScale);
+      lastScale = g.scale;
+    };
+    const onGestureEnd = (e: Event) => e.preventDefault();
+    const opts = { passive: false } as AddEventListenerOptions;
+    el.addEventListener('wheel', onWheel, opts);
+    el.addEventListener('gesturestart', onGestureStart, opts);
+    el.addEventListener('gesturechange', onGestureChange, opts);
+    el.addEventListener('gestureend', onGestureEnd, opts);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('gesturestart', onGestureStart);
+      el.removeEventListener('gesturechange', onGestureChange);
+      el.removeEventListener('gestureend', onGestureEnd);
+    };
+  }, [zoomAt]);
+
   // Repaint the canvas when the light/dark theme is switched
   useEffect(() => {
     const obs = new MutationObserver(() => drawRef.current?.());
@@ -454,20 +513,6 @@ export const GraphPage: React.FC = () => {
         <canvas
           ref={canvasRef}
           className="cursor-grab active:cursor-grabbing"
-          onWheel={(e) => {
-            e.preventDefault();
-            const rect = canvasRef.current!.getBoundingClientRect();
-            const mx = e.clientX - rect.left;
-            const my = e.clientY - rect.top;
-            const factor = Math.exp(-e.deltaY * 0.0012);
-            const newK = Math.min(6, Math.max(0.1, transform.k * factor));
-            const scale = newK / transform.k;
-            setTransform({
-              k: newK,
-              x: mx - (mx - transform.x) * scale,
-              y: my - (my - transform.y) * scale,
-            });
-          }}
           onMouseDown={(e) => {
             const n = findNodeAt(e.clientX, e.clientY);
             dragRef.current = {
