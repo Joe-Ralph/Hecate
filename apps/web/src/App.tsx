@@ -18,7 +18,9 @@ import {
   Omnibar,
   OmnibarItem,
   ShortcutsModal,
-  CoachQueue,
+  UpNextPanel,
+  UP_NEXT_DEFAULT_WIDTH,
+  clampUpNextWidth,
   StatusBar,
   AppLoader,
 } from '@hecate/ui';
@@ -52,7 +54,18 @@ function navFromHash(hash: string): NavId | null {
 export const App: React.FC = () => {
   const store = useWorkspaceStore();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [coachRailCollapsed, setCoachRailCollapsed] = useState(false);
+  // Up next panel: folded or open, and its width, kept between visits
+  const [coachRailCollapsed, setCoachRailCollapsed] = useState(() => localStorage.getItem('hecate.upNext.folded') === '1');
+  const [upNextWidth, setUpNextWidth] = useState(() => {
+    const saved = Number(localStorage.getItem('hecate.upNext.width'));
+    return saved ? clampUpNextWidth(saved) : UP_NEXT_DEFAULT_WIDTH;
+  });
+  useEffect(() => {
+    localStorage.setItem('hecate.upNext.folded', coachRailCollapsed ? '1' : '0');
+  }, [coachRailCollapsed]);
+  useEffect(() => {
+    localStorage.setItem('hecate.upNext.width', String(upNextWidth));
+  }, [upNextWidth]);
   const activeNav = store.activeNav;
   const setActiveNav = store.setActiveNav;
 
@@ -571,7 +584,8 @@ export const App: React.FC = () => {
           </button>
         </div>
 
-        {/* Panels: Today and any notes opened beside it */}
+        {/* Panels: Today and any notes opened beside it, with Up next on the right */}
+        <div className="flex-1 min-h-0 flex gap-2.5">
         <main
           className={`flex-1 min-w-0 min-h-0 flex overflow-hidden select-text ${
             activeNav === 'panels'
@@ -630,10 +644,11 @@ export const App: React.FC = () => {
           {activeNav === 'settings' && <SettingsPage />}
         </main>
 
-        {/* The coach as a queue of small things for today */}
-        <CoachQueue
+        <UpNextPanel
           collapsed={coachRailCollapsed}
           onToggleCollapse={() => setCoachRailCollapsed(!coachRailCollapsed)}
+          width={upNextWidth}
+          onWidthChange={setUpNextWidth}
           isRefreshing={store.isCoachRefreshing}
           onRefreshCoach={() => store.refreshReflections()}
           reflections={store.todayReflections}
@@ -643,6 +658,7 @@ export const App: React.FC = () => {
           sourceNodeTitles={store.sourceNodeTitles}
           onOpenReflections={() => setActiveNav('reflections')}
         />
+        </div>
 
         {/* 3.11 Status Bar */}
         <StatusBar

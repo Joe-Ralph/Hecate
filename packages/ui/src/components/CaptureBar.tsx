@@ -329,7 +329,7 @@ export const CaptureBar: React.FC<CaptureBarProps> = ({
   );
 
   return (
-    <div ref={containerRef} className={`relative ${className}`}>
+    <div ref={containerRef} className={`relative @container ${className}`}>
       <div
         className="h-12 px-3 bg-[var(--bg-surface)] border border-[var(--border-strong)] hover:border-[var(--border-accent)] focus-within:border-[var(--accent)] rounded-[10px] flex items-center space-x-2 transition-colors duration-120"
       >
@@ -363,8 +363,8 @@ export const CaptureBar: React.FC<CaptureBarProps> = ({
           className="flex-1 bg-transparent text-[14px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none"
         />
 
-        {/* Triggers: # tag, [[ link, > field, @ date */}
-        <div className="hidden sm:flex items-center space-x-1.5 select-none font-mono text-[11px] text-[var(--text-faint)]">
+        {/* Triggers: # tag, [[ link, > field, @ date (hidden when the bar is too narrow to fit them) */}
+        <div className="hidden @[560px]:flex shrink-0 whitespace-nowrap items-center space-x-1.5 select-none font-mono text-[11px] text-[var(--text-faint)]">
           <button
             type="button"
             onClick={() => handleInsertTrigger('#')}

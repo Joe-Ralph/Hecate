@@ -10,7 +10,7 @@ export * from './components/DatePicker';
 export * from './components/CaptureBar';
 export * from './components/StatusBar';
 export * from './coach/CoachRail';
-export * from './coach/CoachQueue';
+export * from './coach/UpNextPanel';
 export * from './coach/TimerModal';
 export * from './coach/ReflectionCard';
 export * from './coach/ExplainModal';
