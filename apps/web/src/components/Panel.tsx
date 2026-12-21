@@ -373,7 +373,7 @@ export const Panel: React.FC<PanelProps> = ({
                     onCapture={handleCapture}
                     availableTags={availableTags}
                     searchNotes={searchNotes}
-                    placeholder={`Add to ${show(rootNode?.content) || 'this note'}…`}
+                    placeholder={`Add to ${(rootNode ? nodeLabel(rootNode, show(rootNode.content)) : '') || 'this note'}…`}
                   />
                 </div>
               )}

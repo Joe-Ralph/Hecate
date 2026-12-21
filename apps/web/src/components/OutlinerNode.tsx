@@ -4,6 +4,7 @@
  * Quiet, warm, dark design system compliant with rich fields & supertag integration.
  */
 
+import { loadReferencedTitles } from '../store/titles';
 import { NoteRef, DateRef, toEditorDoc } from './editor/inlineRefs';
 import { searchNoteOptions } from '../lib/noteSearch';
 import { dayLabel } from '../lib/dayLabel';
@@ -11,7 +12,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
-import { suggestDates, NodeRecord, parseTanaPaste, isTanaPaste, FieldType, FieldOption, generateKeyBetween, resolveEffectiveTagFields, BUILTIN_COMMANDS, CommandRecord } from '@hecate/core';
+import { displayText, suggestDates, NodeRecord, parseTanaPaste, isTanaPaste, FieldType, FieldOption, generateKeyBetween, resolveEffectiveTagFields, BUILTIN_COMMANDS, CommandRecord } from '@hecate/core';
 import { Bullet, Chevron, Checkbox, TagChip, ReferenceChip, FieldRow } from '@hecate/ui';
 import { useWorkspaceStore } from '../store/workspaceStore';
 import {
@@ -1136,26 +1137,15 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
                   onChange={(newVal) => store.updateNodeContent(valueNode.id, newVal)}
                   onSearchNodes={async (q) => {
                     if (!store.db) return [];
-                    let nodes = await store.db.search.globalSearch(q);
+                    // Notes only, readable titles; a field tied to a tag lists only notes with that tag
+                    let found = await searchNoteOptions(store.db, q, { excludeId: node.id, limit: 20 });
                     if (targetTag) {
                       const allowed = new Set(
                         (await store.db.tags.getNodesWithTag(targetTag)).map((n) => n.id)
                       );
-                      nodes = nodes.filter((n) => allowed.has(n.id));
+                      found = found.filter((n) => allowed.has(n.id));
                     }
-                    return Promise.all(
-                      nodes
-                        .filter((n) => n.id !== node.id)
-                        .slice(0, 20)
-                        .map(async (n) => {
-                          const nodeTags = await store.db!.tags.getTagsForNode(n.id);
-                          return {
-                            id: n.id,
-                            title: n.content || 'Untitled Node',
-                            tags: nodeTags.map((t) => t.content),
-                          };
-                        })
-                    );
+                    return found.map((n) => ({ id: n.id, title: n.title, tags: n.tags }));
                   }}
                   onCreateNode={async (title) => {
                     const created = await store.createNode({ content: title });
@@ -1169,8 +1159,9 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
                   }}
                   resolveNodeTitle={async (targetId) => {
                     if (!store.db) return null;
-                    const n = await store.db.nodes.getById(targetId);
-                    return n ? n.content || 'Untitled Node' : null;
+                    const token = `[[node:${targetId}]]`;
+                    const titles = await loadReferencedTitles(store.db.adapter as any, [token]);
+                    return titles.has(targetId) ? displayText(token, (id) => titles.get(id)) : null;
                   }}
                 />
               ))}

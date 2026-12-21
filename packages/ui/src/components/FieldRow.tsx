@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Calendar, ChevronDown, Plus, FileText, ExternalLink } from 'lucide-react';
+import { Calendar, ChevronDown, Plus, FileText, ExternalLink, ArrowUpRight } from 'lucide-react';
 import { FieldType, FieldOption } from '@hecate/core';
 import { DatePicker } from './DatePicker';
 
@@ -160,10 +160,30 @@ export const FieldRow: React.FC<FieldRowProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [popoverOpen, editing, tempVal, value]);
 
+  // While editing, links read as [[Name]]; they go back to [[node:…]] when saved
+  const titleLinks = useRef(new Map<string, string>());
+  const toTitleForm = (v: string) =>
+    v.replace(/\[\[node:([A-Za-z0-9_-]+)\]\]/g, (whole, id: string) => {
+      const title = resolvedTitles[id]?.replace(/[\[\]]/g, '').trim();
+      if (!title) return whole;
+      titleLinks.current.set(title.toLowerCase(), id);
+      return `[[${title}]]`;
+    });
+  const fromTitleForm = (v: string) =>
+    v.replace(/\[\[([^\[\]]+)\]\]/g, (whole, title: string) => {
+      const id = titleLinks.current.get(title.trim().toLowerCase());
+      return id ? `[[node:${id}]]` : whole;
+    });
+  const startEditing = () => {
+    setTempVal(toTitleForm(value));
+    setEditing(true);
+    setTimeout(() => inputRef.current?.focus(), 50);
+  };
+
   const handleBlur = () => {
     setEditing(false);
     setBracketState({ active: false, query: '', from: 0, to: 0 });
-    let next = tempVal;
+    let next = fromTitleForm(tempVal);
 
     // REQ-4.6: type mismatches rejected at input; number clamped to min/max
     if (isNumberField && next.trim() !== '') {
@@ -226,7 +246,7 @@ export const FieldRow: React.FC<FieldRowProps> = ({
     const before = tempVal.slice(0, from);
     const after = tempVal.slice(to);
     const insertText = `[[node:${selectedNode.id}]]`;
-    const newVal = (before + insertText + after).trim();
+    const newVal = fromTitleForm((before + insertText + after).trim());
     setTempVal(newVal);
     setBracketState({ active: false, query: '', from: 0, to: 0 });
     setResolvedTitles((prev) => ({ ...prev, [selectedNode.id]: selectedNode.title }));
@@ -241,7 +261,7 @@ export const FieldRow: React.FC<FieldRowProps> = ({
     const before = tempVal.slice(0, from);
     const after = tempVal.slice(to);
     const insertText = `[[node:${created.id}]]`;
-    const newVal = (before + insertText + after).trim();
+    const newVal = fromTitleForm((before + insertText + after).trim());
     setTempVal(newVal);
     setBracketState({ active: false, query: '', from: 0, to: 0 });
     setResolvedTitles((prev) => ({ ...prev, [created.id]: created.title }));
@@ -316,13 +336,16 @@ export const FieldRow: React.FC<FieldRowProps> = ({
                     onOpenNode?.(targetId, e.metaKey || e.ctrlKey);
                   }
                 }}
-                className="text-[var(--accent)] hover:text-[var(--text-primary)] underline decoration-[var(--accent-decoration)] decoration-dashed underline-offset-2 font-medium cursor-pointer transition-colors"
-                title="Click to open node, Cmd+Click for side panel"
+                className="group/ref inline-flex items-center gap-1.5 h-[18px] max-w-[220px] px-1 -mx-1 rounded-[4px] text-[var(--text-primary)] font-medium hover:bg-[var(--bg-hover)] hover:text-[var(--accent)] cursor-pointer transition-colors"
+                title={`Open ${displayTitle} (Ctrl or Cmd+click: side panel)`}
               >
-                {displayTitle}
+                <span className="w-[5px] h-[5px] rounded-full bg-[var(--text-muted)] group-hover/ref:bg-[var(--accent)] shrink-0" aria-hidden />
+                <span className="truncate">{displayTitle}</span>
+                <ArrowUpRight className="hidden group-hover/ref:block w-2.5 h-2.5 -ml-0.5 text-[var(--accent)] shrink-0" />
               </span>
             );
           }
+          if (!part.trim()) return null;
           return <span key={i}>{part}</span>;
         })}
       </span>
@@ -504,7 +527,7 @@ export const FieldRow: React.FC<FieldRowProps> = ({
               onMouseDown={(e) => e.preventDefault()}
             >
               <div className="px-2 py-1 text-[12px] font-semibold text-[var(--text-faint)] border-b border-[var(--border-subtle)] mb-1 flex items-center justify-between">
-                <span>Link Note</span>
+                <span>Link a note</span>
                 {queryTrimmed && <span className="text-[var(--accent)]">[[{queryTrimmed}]]</span>}
               </div>
 
@@ -578,9 +601,7 @@ export const FieldRow: React.FC<FieldRowProps> = ({
             } else if (isDateField || isOptionsField) {
               setPopoverOpen(true);
             } else {
-              setTempVal(value);
-              setEditing(true);
-              setTimeout(() => inputRef.current?.focus(), 50);
+              startEditing();
             }
           }}
           className="h-6 px-2 inline-flex items-center space-x-1.5 bg-[var(--bg-raised)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] rounded-[6px] text-[12px] cursor-pointer transition-colors duration-120"
