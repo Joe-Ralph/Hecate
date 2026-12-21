@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, FileText, CalendarDays } from 'lucide-react';
+import { suggestDates, DateSuggestion } from '@hecate/core';
 
 export interface CaptureBarTagOption {
   id: string;
@@ -8,20 +9,37 @@ export interface CaptureBarTagOption {
   fieldCount?: number;
 }
 
+export interface CaptureBarNoteOption {
+  id: string;
+  title: string;
+  /** Where the note lives, e.g. "Mon 21 Dec". */
+  detail?: string;
+}
+
 export interface CaptureBarProps {
   onCapture: (content: string) => void;
   placeholder?: string;
   className?: string;
   availableTags?: CaptureBarTagOption[];
+  /** Notes matching what follows [[ (recent notes when empty). Without it, [[ shows no list. */
+  searchNotes?: (query: string) => Promise<CaptureBarNoteOption[]>;
 }
+
+/** The [[ link or @ date list, open while the cursor sits after the trigger. */
+type PopState = { kind: 'link' | 'date'; query: string; from: number; to: number } | null;
 
 export const CaptureBar: React.FC<CaptureBarProps> = ({
   onCapture,
   placeholder = 'Capture anything…',
   className = '',
   availableTags = [],
+  searchNotes,
 }) => {
   const [value, setValue] = useState('');
+  const [pop, setPop] = useState<PopState>(null);
+  const [noteResults, setNoteResults] = useState<CaptureBarNoteOption[]>([]);
+  // Titles picked from the [[ list, so the capture links to that exact note
+  const pickedLinks = useRef(new Map<string, string>());
   const [hashState, setHashState] = useState<{
     active: boolean;
     prefix: string;
@@ -60,11 +78,91 @@ export const CaptureBar: React.FC<CaptureBarProps> = ({
     function handleClickOutside(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setHashState({ active: false, prefix: '', from: 0, to: 0 });
+        setPop(null);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  // Notes for the [[ list, newest query wins
+  useEffect(() => {
+    if (pop?.kind !== 'link' || !searchNotes) {
+      setNoteResults([]);
+      return;
+    }
+    let alive = true;
+    searchNotes(pop.query.trim())
+      .then((r) => alive && setNoteResults(r.slice(0, 8)))
+      .catch(() => alive && setNoteResults([]));
+    return () => {
+      alive = false;
+    };
+  }, [pop?.kind, pop?.query, searchNotes]);
+
+  const checkPopTrigger = (val: string, cursor: number) => {
+    const textBefore = val.slice(0, cursor);
+    const link = textBefore.match(/\[\[([^\[\]]*)$/);
+    if (link) {
+      setPop({ kind: 'link', query: link[1], from: cursor - link[1].length - 2, to: cursor });
+      setActiveIndex(0);
+      return;
+    }
+    const date = textBefore.match(/(?:^|\s)@((?:[a-zA-Z0-9-]+(?: [a-zA-Z0-9]+){0,2})?)$/);
+    if (date && suggestDates(date[1]).length > 0) {
+      setPop({ kind: 'date', query: date[1], from: cursor - date[1].length - 1, to: cursor });
+      setActiveIndex(0);
+      return;
+    }
+    setPop(null);
+  };
+
+  const replaceRange = (from: number, to: number, text: string) => {
+    const newValue = `${value.slice(0, from)}${text}${value.slice(to).trimStart()}`;
+    const cursor = from + text.length;
+    setValue(newValue);
+    setPop(null);
+    setTimeout(() => {
+      inputRef.current?.focus();
+      inputRef.current?.setSelectionRange(cursor, cursor);
+    }, 10);
+  };
+
+  const pickNote = (note: { id?: string; title: string }) => {
+    if (!pop) return;
+    const title = note.title.replace(/[\[\]]/g, '').trim();
+    if (!title) return;
+    if (note.id) pickedLinks.current.set(title.toLowerCase(), note.id);
+    replaceRange(pop.from, pop.to, `[[${title}]] `);
+  };
+
+  const pickDate = (d: DateSuggestion) => {
+    if (!pop) return;
+    replaceRange(pop.from, pop.to, `@${d.word} `);
+  };
+
+  /** Turns picked [[Title]] links into links to that note before the capture is saved. */
+  const withPickedLinks = (text: string) =>
+    text.replace(/\[\[([^\[\]]+)\]\]/g, (whole, title: string) => {
+      const id = pickedLinks.current.get(title.trim().toLowerCase());
+      return id ? `[[node:${id}]]` : whole;
+    });
+
+  const submit = () => {
+    if (!value.trim()) return;
+    onCapture(withPickedLinks(value.trim()));
+    pickedLinks.current.clear();
+    setValue('');
+    setHashState({ active: false, prefix: '', from: 0, to: 0 });
+    setPop(null);
+  };
+
+  const dateResults = pop?.kind === 'date' ? suggestDates(pop.query) : [];
+  const linkQuery = pop?.kind === 'link' ? pop.query.trim() : '';
+  const canCreateLink = Boolean(
+    linkQuery && !noteResults.some((n) => n.title.toLowerCase() === linkQuery.toLowerCase())
+  );
+  const popCount = pop?.kind === 'date' ? dateResults.length : noteResults.length + (canCreateLink ? 1 : 0);
 
   const checkHashTrigger = (val: string, cursor: number) => {
     const textBefore = val.slice(0, cursor);
@@ -119,6 +217,32 @@ export const CaptureBar: React.FC<CaptureBarProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (pop && popCount > 0) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActiveIndex((prev) => (prev + 1) % popCount);
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActiveIndex((prev) => (prev - 1 + popCount) % popCount);
+        return;
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        const i = Math.min(activeIndex, popCount - 1);
+        if (pop.kind === 'date') pickDate(dateResults[i]);
+        else if (i < noteResults.length) pickNote(noteResults[i]);
+        else if (canCreateLink) pickNote({ title: linkQuery });
+        return;
+      }
+    }
+    if (pop && e.key === 'Escape') {
+      e.preventDefault();
+      setPop(null);
+      return;
+    }
+
     if (hashState.active) {
       const filtered = getFilteredTags();
       const prefix = hashState.prefix.trim();
@@ -165,11 +289,7 @@ export const CaptureBar: React.FC<CaptureBarProps> = ({
 
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      if (value.trim()) {
-        onCapture(value.trim());
-        setValue('');
-        setHashState({ active: false, prefix: '', from: 0, to: 0 });
-      }
+      submit();
     } else if (e.key === 'Escape') {
       inputRef.current?.blur();
     }
@@ -180,11 +300,15 @@ export const CaptureBar: React.FC<CaptureBarProps> = ({
     const cursor = e.target.selectionStart ?? val.length;
     setValue(val);
     checkHashTrigger(val, cursor);
+    checkPopTrigger(val, cursor);
   };
 
   const handleInsertTrigger = (trigger: string) => {
     const newVal = value ? `${value} ${trigger}` : trigger;
     setValue(newVal);
+    if (trigger === '[[' || trigger === '@') {
+      checkPopTrigger(newVal, newVal.length);
+    }
     if (trigger === '#') {
       const cursor = newVal.length;
       setHashState({
@@ -214,9 +338,7 @@ export const CaptureBar: React.FC<CaptureBarProps> = ({
           aria-label="Add note"
           onClick={() => {
             if (value.trim()) {
-              onCapture(value.trim());
-              setValue('');
-              setHashState({ active: false, prefix: '', from: 0, to: 0 });
+              submit();
             } else {
               inputRef.current?.focus();
             }
@@ -232,6 +354,11 @@ export const CaptureBar: React.FC<CaptureBarProps> = ({
           value={value}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
+          onSelect={(e) => {
+            const el = e.currentTarget;
+            if (el.selectionStart === el.selectionEnd) checkPopTrigger(el.value, el.selectionStart ?? el.value.length);
+          }}
+          aria-expanded={Boolean(pop) || hashState.active}
           placeholder={placeholder}
           className="flex-1 bg-transparent text-[14px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none"
         />
@@ -272,6 +399,89 @@ export const CaptureBar: React.FC<CaptureBarProps> = ({
           </button>
         </div>
       </div>
+
+      {/* [[ link and @ date lists */}
+      {pop && (pop.kind === 'date' ? dateResults.length > 0 : Boolean(searchNotes)) && (
+        <div
+          role="listbox"
+          aria-label={pop.kind === 'link' ? 'Link a note' : 'Pick a date'}
+          className="absolute z-50 left-3 top-full mt-1.5 w-80 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[var(--shadow-float)] font-sans text-[var(--text-primary)] select-none origin-top-left animate-in fade-in zoom-in-95 duration-100"
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          <div className="px-2 py-1 text-[12px] font-semibold text-[var(--text-faint)] border-b border-[var(--border-subtle)] mb-1 flex items-center justify-between">
+            <span>{pop.kind === 'link' ? 'Link a note' : 'Date'}</span>
+            {pop.query.trim() && (
+              <span className="text-[var(--accent)] truncate max-w-[60%]">
+                {pop.kind === 'link' ? `[[${pop.query.trim()}` : `@${pop.query.trim()}`}
+              </span>
+            )}
+          </div>
+          <div className="max-h-56 overflow-y-auto space-y-0.5">
+            {pop.kind === 'date' &&
+              dateResults.map((d, idx) => (
+                <div
+                  key={d.iso}
+                  role="option"
+                  aria-selected={idx === activeIndex}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onClick={() => pickDate(d)}
+                  className={`px-2.5 py-1.5 rounded-[6px] cursor-pointer flex items-center justify-between gap-3 text-[13px] transition-colors ${
+                  idx === activeIndex
+                    ? 'bg-[var(--bg-active)] text-[var(--text-primary)] ring-1 ring-[var(--accent)]/40'
+                    : 'hover:bg-[var(--bg-hover)] text-[var(--text-secondary)]'
+                }`}
+                >
+                  <span className="flex items-center gap-2 font-medium">
+                    <CalendarDays className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                    {d.label}
+                  </span>
+                  <span className="text-[12px] text-[var(--text-muted)]">{d.detail}</span>
+                </div>
+              ))}
+
+            {pop.kind === 'link' &&
+              noteResults.map((n, idx) => (
+                <div
+                  key={n.id}
+                  role="option"
+                  aria-selected={idx === activeIndex}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onClick={() => pickNote(n)}
+                  className={`px-2.5 py-1.5 rounded-[6px] cursor-pointer flex items-center justify-between gap-3 text-[13px] transition-colors ${
+                  idx === activeIndex
+                    ? 'bg-[var(--bg-active)] text-[var(--text-primary)] ring-1 ring-[var(--accent)]/40'
+                    : 'hover:bg-[var(--bg-hover)] text-[var(--text-secondary)]'
+                }`}
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <FileText className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)]" />
+                    <span className="font-medium truncate">{n.title}</span>
+                  </span>
+                  {n.detail && <span className="text-[12px] text-[var(--text-muted)] shrink-0">{n.detail}</span>}
+                </div>
+              ))}
+
+            {pop.kind === 'link' && canCreateLink && (
+              <div
+                role="option"
+                aria-selected={activeIndex === noteResults.length}
+                onMouseEnter={() => setActiveIndex(noteResults.length)}
+                onClick={() => pickNote({ title: linkQuery })}
+                className={`px-2.5 py-1.5 rounded-[6px] cursor-pointer flex items-center space-x-2 text-[13px] text-[var(--accent)] transition-colors ${
+                  activeIndex === noteResults.length ? 'bg-[var(--bg-active)] ring-1 ring-[var(--accent)]/40' : 'hover:bg-[var(--bg-hover)]'
+                }`}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span className="truncate">New note “{linkQuery}”</span>
+              </div>
+            )}
+
+            {pop.kind === 'link' && noteResults.length === 0 && !canCreateLink && (
+              <div className="px-2.5 py-2 text-[12px] text-[var(--text-faint)] text-center">Type to find a note</div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Supertag Autocomplete Dropdown */}
       {hashState.active && (

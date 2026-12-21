@@ -4,6 +4,7 @@ import { NodeRecord } from '@hecate/core';
 import { CaptureBar } from '@hecate/ui';
 import { useWorkspaceStore } from '../store/workspaceStore';
 import { OutlinerNode } from '../components/OutlinerNode';
+import { searchNoteOptions } from '../lib/noteSearch';
 import { getISOWeek, getISOWeekYear } from 'date-fns';
 
 const TODAY_VIEWS = [
@@ -92,6 +93,10 @@ export const HomePage: React.FC<HomePageProps> = ({
   }, [store.todayNodeId, store.version, store.db]);
 
   const handleCapture = (content: string) => store.captureToToday(content);
+  const searchNotes = React.useCallback(
+    async (q: string) => (store.db ? searchNoteOptions(store.db, q) : []),
+    [store.db]
+  );
 
   // Format date header
   const today = new Date();
@@ -159,6 +164,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           <CaptureBar
             onCapture={handleCapture}
             availableTags={availableTags}
+            searchNotes={searchNotes}
             placeholder="Capture anything…"
           />
         </div>

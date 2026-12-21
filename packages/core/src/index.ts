@@ -9,4 +9,6 @@ export * from './operations/undoStack';
 export * from './operations/commands';
 export * from './operations/transfer';
 export * from './date/natural';
+export { suggestDates } from './date/suggest';
+export type { DateSuggestion } from './date/suggest';
 export * from './display';

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { searchNoteOptions } from '../lib/noteSearch';
 import { nodeLabel } from '../lib/dayLabel';
 import {
   List,
@@ -181,39 +182,15 @@ export const Panel: React.FC<PanelProps> = ({
 
   const handleCapture = async (content: string) => {
     if (!store.db) return;
-
-    const tagMatches = content.match(/#([a-zA-Z0-9_\-]+)/g);
-    let cleanContent = content;
-    const tagNames: string[] = [];
-    if (tagMatches) {
-      for (const m of tagMatches) {
-        tagNames.push(m.slice(1));
-        cleanContent = cleanContent.replace(m, '').trim();
-      }
-    }
-
+    // Same as Today's capture: #tags applied, @dates and [[links]] resolved
     const isTagPanel = rootNode?.kind === 'tagDef';
-    const created = await store.createNode({
-      parent_id: isTagPanel ? null : effectiveRootId,
-      content: cleanContent || content,
-    });
-    if (isTagPanel) {
+    const created = await store.captureTo(isTagPanel ? null : effectiveRootId, content);
+    if (created && isTagPanel) {
       await store.applyTag(created.id, rootNode!.id);
     }
-
-    for (const tName of tagNames) {
-      let tagDef = await store.db.tags.getTagByName(tName);
-      if (!tagDef) {
-        tagDef = await store.db.tags.createTag(tName, {
-          color: 'var(--accent)',
-          showCheckbox: tName.toLowerCase() === 'task',
-        });
-      }
-      if (tagDef) {
-        await store.applyTag(created.id, tagDef.id);
-      }
-    }
   };
+
+  const searchNotes = async (q: string) => (store.db ? searchNoteOptions(store.db, q) : []);
 
   return (
     <div className="flex-1 min-w-0 h-full flex flex-col bg-[var(--bg-panel)] rounded-[10px] border border-[var(--border-subtle)] font-sans overflow-hidden">
@@ -395,6 +372,7 @@ export const Panel: React.FC<PanelProps> = ({
                   <CaptureBar
                     onCapture={handleCapture}
                     availableTags={availableTags}
+                    searchNotes={searchNotes}
                     placeholder={`Add to ${show(rootNode?.content) || 'this note'}…`}
                   />
                 </div>

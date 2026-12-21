@@ -4,12 +4,14 @@
  * Quiet, warm, dark design system compliant with rich fields & supertag integration.
  */
 
+import { NoteRef, DateRef, toEditorDoc } from './editor/inlineRefs';
+import { searchNoteOptions } from '../lib/noteSearch';
 import { dayLabel } from '../lib/dayLabel';
 import React, { useState, useEffect, useRef } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
-import { NodeRecord, parseTanaPaste, isTanaPaste, FieldType, FieldOption, generateKeyBetween, resolveEffectiveTagFields, BUILTIN_COMMANDS, CommandRecord } from '@hecate/core';
+import { suggestDates, NodeRecord, parseTanaPaste, isTanaPaste, FieldType, FieldOption, generateKeyBetween, resolveEffectiveTagFields, BUILTIN_COMMANDS, CommandRecord } from '@hecate/core';
 import { Bullet, Chevron, Checkbox, TagChip, ReferenceChip, FieldRow } from '@hecate/ui';
 import { useWorkspaceStore } from '../store/workspaceStore';
 import {
@@ -205,7 +207,7 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
     to: 0,
   });
   const [activeRefIndex, setActiveRefIndex] = useState(0);
-  const [refResults, setRefResults] = useState<Array<{ id: string; title: string; tags?: string[] }>>([]);
+  const [refResults, setRefResults] = useState<Array<{ id: string; title: string; detail?: string; tags?: string[] }>>([]);
 
   const bracketStateRef = useRef(bracketState);
   bracketStateRef.current = bracketState;
@@ -215,6 +217,22 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
 
   const refResultsRef = useRef(refResults);
   refResultsRef.current = refResults;
+
+  // Inline @ date list
+  const [dateState, setDateState] = useState<{ active: boolean; query: string; from: number; to: number }>({
+    active: false,
+    query: '',
+    from: 0,
+    to: 0,
+  });
+  const [activeDateIndex, setActiveDateIndex] = useState(0);
+  const dateStateRef = useRef(dateState);
+  dateStateRef.current = dateState;
+  const activeDateIndexRef = useRef(activeDateIndex);
+  activeDateIndexRef.current = activeDateIndex;
+  const dateResults = dateState.active ? suggestDates(dateState.query) : [];
+  const dateResultsRef = useRef(dateResults);
+  dateResultsRef.current = dateResults;
 
   // Title cache for resolving references in static rendering
   const [refTitles, setRefTitles] = useState<Record<string, string>>({});
@@ -253,31 +271,9 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
     let isMounted = true;
     const q = bracketState.query.trim().toLowerCase();
 
-    store.db.search.globalSearch(q).then(async (nodes) => {
-      if (!isMounted) return;
-      const items = await Promise.all(
-        nodes
-          .filter((n) => n.id !== node.id)
-          .slice(0, 15)
-          .map(async (n) => {
-            const nodeTags = await store.db!.tags.getTagsForNode(n.id);
-            return {
-              id: n.id,
-              title: n.content || 'Untitled Node',
-              tags: nodeTags.map((t) => t.content),
-            };
-          })
-      );
-      if (isMounted) {
-        const sorted = items.sort((a, b) => {
-          const aStarts = a.title.toLowerCase().startsWith(q);
-          const bStarts = b.title.toLowerCase().startsWith(q);
-          if (aStarts && !bStarts) return -1;
-          if (!aStarts && bStarts) return 1;
-          return a.title.localeCompare(b.title);
-        });
-        setRefResults(sorted);
-      }
+    // Notes only, with readable titles (not fields, tags or raw [[node:…]] text)
+    searchNoteOptions(store.db, q, { excludeId: node.id, limit: 10 }).then((items) => {
+      if (isMounted) setRefResults(items);
     });
 
     return () => {
@@ -353,11 +349,11 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
     const match = textBefore.match(/(?:^|\s)\[\[([^\]]*)$/);
     if (match) {
       const query = match[1];
-      const matchStart = textBefore.lastIndexOf('[[');
+      // Editor positions, not text offsets: the "[[" starts query + 2 before the cursor
       setBracketState({
         active: true,
         query,
-        from: matchStart,
+        from: from - query.length - 2,
         to: from,
       });
       setActiveRefIndex(0);
@@ -366,10 +362,41 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
     }
   };
 
+  const checkDateTrigger = (editorInstance: any) => {
+    if (!editorInstance) return;
+    const { from } = editorInstance.state.selection;
+    const textBefore = editorInstance.state.doc.textBetween(0, from, '\n');
+    const match = textBefore.match(/(?:^|\s)@((?:[a-zA-Z0-9-]+(?: [a-zA-Z0-9]+){0,2})?)$/);
+    if (match && suggestDates(match[1]).length > 0) {
+      setDateState({ active: true, query: match[1], from: from - match[1].length - 1, to: from });
+      setActiveDateIndex(0);
+    } else {
+      setDateState((prev) => (prev.active ? { active: false, query: '', from: 0, to: 0 } : prev));
+    }
+  };
+
+  const applySelectedDate = (iso: string) => {
+    const { from, to } = dateStateRef.current;
+    if (editor && from >= 0 && to >= from) {
+      editor
+        .chain()
+        .focus()
+        .deleteRange({ from, to })
+        .insertContent([{ type: 'dateRef', attrs: { iso } }, { type: 'text', text: ' ' }])
+        .run();
+    }
+    setDateState({ active: false, query: '', from: 0, to: 0 });
+  };
+
   const applySelectedRef = async (targetId: string) => {
     const { from, to } = bracketStateRef.current;
     if (editor && from >= 0 && to >= from) {
-      editor.chain().focus().deleteRange({ from, to }).insertContent(`[[node:${targetId}]] `).run();
+      editor
+        .chain()
+        .focus()
+        .deleteRange({ from, to })
+        .insertContent([{ type: 'noteRef', attrs: { id: targetId } }, { type: 'text', text: ' ' }])
+        .run();
     }
     setBracketState({ active: false, query: '', from: 0, to: 0 });
   };
@@ -391,18 +418,22 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
       Placeholder.configure({
         placeholder: 'Empty node...',
       }),
+      NoteRef,
+      DateRef,
     ],
-    content: node.content,
+    content: toEditorDoc(node.content),
     autofocus: 'end',
     onUpdate: ({ editor }) => {
-      const text = editor.getText();
+      const text = editor.getText({ blockSeparator: '\n' });
       store.updateNodeContent(node.id, text);
       checkHashTrigger(editor);
       checkBracketTrigger(editor);
+      checkDateTrigger(editor);
     },
     onSelectionUpdate: ({ editor }) => {
       checkHashTrigger(editor);
       checkBracketTrigger(editor);
+      checkDateTrigger(editor);
     },
     editorProps: {
       handleKeyDown: (_view, event) => {
@@ -438,6 +469,31 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
           if (event.key === 'Escape') {
             event.preventDefault();
             setHashState({ active: false, prefix: '', from: 0, to: 0 });
+            return true;
+          }
+        }
+
+        // Inline @ date list
+        if (dateStateRef.current.active && dateResultsRef.current.length > 0) {
+          const list = dateResultsRef.current;
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            setActiveDateIndex((prev) => (prev + 1) % list.length);
+            return true;
+          }
+          if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            setActiveDateIndex((prev) => (prev - 1 + list.length) % list.length);
+            return true;
+          }
+          if (event.key === 'Enter' || event.key === 'Tab') {
+            event.preventDefault();
+            applySelectedDate(list[Math.min(activeDateIndexRef.current, list.length - 1)].iso);
+            return true;
+          }
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            setDateState({ active: false, query: '', from: 0, to: 0 });
             return true;
           }
         }
@@ -494,7 +550,7 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
           }
           return true;
         }
-        if (event.key === 'Backspace' && !editor?.getText()) {
+        if (event.key === 'Backspace' && !editor?.getText({ blockSeparator: '\n' })) {
           event.preventDefault();
           store.requestDeleteNode(node.id);
           onFocusNode(null);
@@ -570,6 +626,15 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
       },
     },
   });
+
+  // One click on a row puts the cursor at the end of its text, ready to type
+  useEffect(() => {
+    if (isFocused && editor && !editor.isFocused) {
+      const t = setTimeout(() => editor.commands.focus('end'), 0);
+      return () => clearTimeout(t);
+    }
+  }, [isFocused, editor]);
+
 
   const handleStaticClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -881,14 +946,52 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
                 </div>
               )}
 
-              {/* Inline Reference [[ Autocomplete Dropdown */}
-              {bracketState.active && (
+              {/* Inline @ date list */}
+              {dateState.active && dateResults.length > 0 && (
                 <div
+                  role="listbox"
+                  aria-label="Pick a date"
                   className="absolute z-50 left-0 top-full mt-1 w-72 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[var(--shadow-float)] font-sans text-[var(--text-primary)] select-none origin-top-left animate-in fade-in zoom-in-95 duration-100"
                   onMouseDown={(e) => e.preventDefault()}
                 >
+                  <div className="px-2 py-1 text-[12px] font-semibold text-[var(--text-faint)] border-b border-[var(--border-subtle)] mb-1">
+                    Date
+                  </div>
+                  <div className="max-h-56 overflow-y-auto space-y-0.5">
+                    {dateResults.map((d, idx) => (
+                      <div
+                        key={d.iso}
+                        role="option"
+                        aria-selected={idx === activeDateIndex}
+                        onMouseEnter={() => setActiveDateIndex(idx)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          applySelectedDate(d.iso);
+                        }}
+                        className={`px-2.5 py-1.5 rounded-[6px] cursor-pointer flex items-center justify-between text-[13px] transition-colors ${
+                          idx === activeDateIndex
+                            ? 'bg-[var(--bg-active)] text-[var(--text-primary)] ring-1 ring-[var(--accent)]/40'
+                            : 'hover:bg-[var(--bg-hover)] text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        <span className="font-medium">{d.label}</span>
+                        <span className="text-[12px] text-[var(--text-muted)]">{d.detail}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Inline Reference [[ Autocomplete Dropdown */}
+              {bracketState.active && (
+                <div
+                  role="listbox"
+                  aria-label="Link a note"
+                  className="absolute z-50 left-0 top-full mt-1 w-80 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[10px] p-1.5 shadow-[var(--shadow-float)] font-sans text-[var(--text-primary)] select-none origin-top-left animate-in fade-in zoom-in-95 duration-100"
+                  onMouseDown={(e) => e.preventDefault()}
+                >
                   <div className="px-2 py-1 text-[12px] font-semibold text-[var(--text-faint)] border-b border-[var(--border-subtle)] mb-1 flex items-center justify-between">
-                    <span>Link Note</span>
+                    <span>Link a note</span>
                     {bracketState.query.trim() && (
                       <span className="text-[var(--accent)]">[[{bracketState.query.trim()}]]</span>
                     )}
@@ -911,6 +1014,9 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
                           }`}
                         >
                           <span className="font-medium truncate mr-2">{r.title}</span>
+                          {r.detail && !(r.tags && r.tags.length > 0) && (
+                            <span className="text-[12px] text-[var(--text-muted)] shrink-0">{r.detail}</span>
+                          )}
                           {r.tags && r.tags.length > 0 && (
                             <div className="flex items-center space-x-1 shrink-0">
                               {r.tags.slice(0, 2).map((t) => (

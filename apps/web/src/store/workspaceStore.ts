@@ -111,6 +111,8 @@ export interface WorkspaceState {
   createNode: (options: { parent_id?: string | null; content?: string }) => Promise<NodeRecord>;
   /** Adds a node to today's daily note, turning `#tag` tokens into applied tags. */
   captureToToday: (content: string) => Promise<void>;
+  /** Same as captureToToday, under any note (or at the top level with null). */
+  captureTo: (parentId: string | null, content: string) => Promise<NodeRecord | null>;
   toggleDone: (nodeId: string) => Promise<void>;
   toggleCollapse: (nodeId: string) => Promise<void>;
   updateNodeContent: (nodeId: string, content: string) => Promise<void>;
@@ -941,8 +943,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   setShortcutsModalOpen: (open: boolean) => set({ shortcutsModalOpen: open }),
 
   captureToToday: async (content: string) => {
-    const { db, todayNodeId, createNode, applyTag } = get();
-    if (!db || !todayNodeId) return;
+    const { todayNodeId } = get();
+    if (!todayNodeId) return;
+    await get().captureTo(todayNodeId, content);
+  },
+
+  captureTo: async (parentId: string | null, content: string) => {
+    const { db, createNode, applyTag } = get();
+    if (!db) return null;
 
     const tagNames = (content.match(/#([a-zA-Z0-9_\-]+)/g) || []).map((m) => m.slice(1));
     let cleanContent = content;
@@ -963,7 +971,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       create: async (title) => (await createNode({ content: title })).id,
     });
 
-    const created = await createNode({ parent_id: todayNodeId, content: cleanContent || content });
+    const created = await createNode({ parent_id: parentId, content: cleanContent || content });
 
     for (const name of tagNames) {
       const tagDef =
@@ -974,6 +982,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         }));
       if (tagDef) await applyTag(created.id, tagDef.id);
     }
+    return created;
   },
 
   createNode: async ({ parent_id = null, content = '' }: { parent_id?: string | null; content?: string }) => {
