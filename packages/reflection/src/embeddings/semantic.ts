@@ -8,7 +8,7 @@ import { StorageAdapter } from '@hecate/storage';
 import type { UnlinkedConnectionPair } from '../signals/connections';
 import { Embedder } from './embedder';
 import { EmbeddingStore, EmbeddingSyncOptions, EmbeddingSyncResult, StoredEmbedding } from './store';
-import { findRelatedByEmbedding, RelatedOptions } from './related';
+import { findRelatedByEmbedding, RelatedCache, RelatedOptions } from './related';
 import { clusterThemes, Theme, ThemeOptions } from './themes';
 import { DetectedTask, HintedTaskDetector } from './hintedTasks';
 import { groupDuplicates } from './dedupe';
@@ -24,6 +24,8 @@ export class SemanticIndex {
   private running: Promise<EmbeddingSyncResult | null> | null = null;
   private healthy = false;
   private detector: HintedTaskDetector | null = null;
+  /** Similar-note pairs kept between refreshes, so only changed notes are compared again. */
+  private related = new RelatedCache();
   /** After a failure the model is left alone for a while rather than retried on every refresh. */
   private retryAfter = 0;
   lastError: unknown = null;
@@ -81,10 +83,16 @@ export class SemanticIndex {
     const vectors = await this.vectors();
     if (vectors.length < 2) return null;
     try {
-      return await findRelatedByEmbedding(this.adapter, vectors, now, opts);
+      return await findRelatedByEmbedding(this.adapter, vectors, now, opts, this.related);
     } catch {
+      this.related.clear();
       return null;
     }
+  }
+
+  /** Comparisons the last related-notes search made (all of them on a first run, few after). */
+  get lastRelatedComparisons(): number {
+    return this.related.lastComparisons;
   }
 
   /**

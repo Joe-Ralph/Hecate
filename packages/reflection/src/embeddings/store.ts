@@ -50,6 +50,8 @@ export function embeddableText(content: string): string | null {
 
 export class EmbeddingStore {
   private eligibility: EligibilityChecker;
+  /** What the last load read for each note, so unchanged vectors are not decoded again. Read-only to callers. */
+  private loaded = new Map<string, { content: string; hash: string; text: string | null; vec: Float32Array | null }>();
 
   constructor(
     private adapter: StorageAdapter,
@@ -144,23 +146,51 @@ export class EmbeddingStore {
       parent_id: string | null;
       content: string;
       updated_at: number;
-      vec: unknown;
       text_hash: string;
     }>(
-      `SELECT e.node_id, n.parent_id, n.content, n.updated_at, e.vec, e.text_hash
+      `SELECT e.node_id, n.parent_id, n.content, n.updated_at, e.text_hash
        FROM node_embedding e JOIN node n ON n.id = e.node_id
        WHERE n.deleted_at IS NULL AND n.kind = 'content' AND e.model = ?
        ORDER BY n.updated_at DESC, e.node_id ASC`,
       [this.embedder.id]
     );
+
+    // Text checks and decoded vectors are kept from the last load; only notes
+    // whose words or stored vector changed are read and decoded again.
+    const seen = new Set<string>();
+    const missing: string[] = [];
+    for (const r of rows) {
+      seen.add(r.node_id);
+      let c = this.loaded.get(r.node_id);
+      if (!c || c.content !== r.content || c.hash !== r.text_hash) {
+        const text = embeddableText(r.content);
+        const valid = text !== null && textHash(text) === r.text_hash;
+        c = { content: r.content, hash: r.text_hash, text: valid ? text : null, vec: c && c.hash === r.text_hash ? c.vec : null };
+        this.loaded.set(r.node_id, c);
+      }
+      if (c.text !== null && !c.vec && this.eligibility.isEligible(r.node_id)) missing.push(r.node_id);
+    }
+    for (const id of [...this.loaded.keys()]) if (!seen.has(id)) this.loaded.delete(id);
+
+    for (let i = 0; i < missing.length; i += DELETE_CHUNK) {
+      const chunk = missing.slice(i, i + DELETE_CHUNK);
+      const vecRows = await this.adapter.query<{ node_id: string; vec: unknown; text_hash: string }>(
+        `SELECT node_id, vec, text_hash FROM node_embedding
+         WHERE model = ? AND node_id IN (${chunk.map(() => '?').join(',')})`,
+        [this.embedder.id, ...chunk]
+      );
+      for (const v of vecRows) {
+        const c = this.loaded.get(v.node_id);
+        if (c && c.hash === v.text_hash) c.vec = decodeVector(v.vec, this.embedder.dim);
+      }
+    }
+
     const out: StoredEmbedding[] = [];
     for (const r of rows) {
       if (!this.eligibility.isEligible(r.node_id)) continue;
-      const text = embeddableText(r.content);
-      if (text === null || textHash(text) !== r.text_hash) continue;
-      const vec = decodeVector(r.vec, this.embedder.dim);
-      if (!vec) continue;
-      out.push({ nodeId: r.node_id, parentId: r.parent_id, text, updatedAt: Number(r.updated_at), vec });
+      const c = this.loaded.get(r.node_id)!;
+      if (c.text === null || !c.vec) continue;
+      out.push({ nodeId: r.node_id, parentId: r.parent_id, text: c.text, updatedAt: Number(r.updated_at), vec: c.vec });
     }
     return out;
   }
