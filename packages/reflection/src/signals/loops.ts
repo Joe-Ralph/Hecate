@@ -25,6 +25,21 @@ export async function getOpenLoops(adapter: StorageAdapter, now: number = Date.n
      WHERE n.deleted_at IS NULL AND n.done_at IS NULL AND n.kind != 'field' AND n.kind != 'workspace'`
   );
 
+  // Every field value in one query, instead of one query per node (that was
+  // ~3,000 queries and ~7 s per refresh on a large workspace). A value counts
+  // as a due date when it starts with YYYY-MM-DD or is a [[date:YYYY-MM-DD]] link.
+  const fieldValues = await adapter.query<{ owner: string; content: string }>(
+    `SELECT f.parent_id AS owner, fv.content AS content FROM node f
+     JOIN node fv ON fv.parent_id = f.id
+     WHERE f.kind = 'field' AND f.deleted_at IS NULL AND fv.deleted_at IS NULL`
+  );
+  const overdueFieldDate = new Map<string, string>();
+  for (const fv of fieldValues) {
+    if (overdueFieldDate.has(fv.owner)) continue;
+    const dueIso = fieldDateIso(fv.content);
+    if (dueIso && dueIso < todayIso) overdueFieldDate.set(fv.owner, dueIso);
+  }
+
   const loops: OpenLoopItem[] = [];
 
   for (const r of rows) {
@@ -45,27 +60,17 @@ export async function getOpenLoops(adapter: StorageAdapter, now: number = Date.n
       }
     }
 
-    // Check child fields for Due date
-    const dueFieldRows = await adapter.query<any>(
-      `SELECT fv.content FROM node f
-       JOIN node fv ON fv.parent_id = f.id
-       WHERE f.parent_id = ? AND f.kind = 'field' AND f.deleted_at IS NULL AND fv.deleted_at IS NULL`,
-      [r.id]
-    );
-    for (const df of dueFieldRows) {
-      const dueVal = (df.content || '').trim();
-      const valMatch = dueVal.match(/^(\d{4}-\d{2}-\d{2})/);
-      if (valMatch && valMatch[1] < todayIso) {
-        loops.push({
-          id: r.id,
-          content,
-          kind: r.kind,
-          dueIso: valMatch[1],
-          created_at: r.created_at,
-          reason: 'overdue',
-        });
-        break;
-      }
+    // A field on the node (such as Due) holds a date that has passed
+    const fieldDue = overdueFieldDate.get(r.id);
+    if (fieldDue) {
+      loops.push({
+        id: r.id,
+        content,
+        kind: r.kind,
+        dueIso: fieldDue,
+        created_at: r.created_at,
+        reason: 'overdue',
+      });
     }
 
     // Check meta or status
@@ -87,4 +92,11 @@ export async function getOpenLoops(adapter: StorageAdapter, now: number = Date.n
   }
 
   return loops;
+}
+
+/** The date a field value holds: "2026-12-20", "2026-12-20 10:00" or "[[date:2026-12-20]]". */
+function fieldDateIso(value: string | null | undefined): string | null {
+  const v = (value || '').trim();
+  const m = v.match(/^(\d{4}-\d{2}-\d{2})/) || v.match(/^\[\[date:(\d{4}-\d{2}-\d{2})\]\]/);
+  return m ? m[1] : null;
 }

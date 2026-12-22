@@ -229,3 +229,39 @@ describe('Hecate Database & Storage Layer', () => {
     expect(remainingValues[0]?.content).toBe('Inbox');
   });
 });
+
+describe('node indexes', () => {
+  const plan = async (adapter: MemoryStorageAdapter, sql: string) =>
+    (await adapter.query<{ detail: string }>(`EXPLAIN QUERY PLAN ${sql}`, ['x'])).map((r) => r.detail).join(' | ');
+  const fieldLookup = `SELECT fv.content FROM node f JOIN node fv ON fv.parent_id = f.id
+    WHERE f.parent_id = ? AND f.kind = 'field' AND f.deleted_at IS NULL AND fv.deleted_at IS NULL`;
+
+  it('looks fields up by their owner, not by scanning live nodes', async () => {
+    const adapter = new MemoryStorageAdapter();
+    await adapter.init();
+    await HecateDatabase.create(adapter);
+    const p = await plan(adapter, fieldLookup);
+    expect(p).toContain('idx_node_parent_kind');
+    expect(p).not.toContain('idx_node_deleted');
+  });
+
+  it('upgrades an older database to the same indexes', async () => {
+    const adapter = new MemoryStorageAdapter();
+    await adapter.init();
+    await HecateDatabase.create(adapter);
+    // Put the database back the way version 3 left it
+    await adapter.execute('DROP INDEX idx_node_parent_kind');
+    await adapter.execute('DROP INDEX idx_node_deleted');
+    await adapter.execute('CREATE INDEX idx_node_deleted ON node (deleted_at)');
+    await adapter.execute('DELETE FROM migration_version WHERE version = 4');
+    expect(await plan(adapter, fieldLookup)).toContain('idx_node_deleted');
+
+    await HecateDatabase.create(adapter);
+    const p = await plan(adapter, fieldLookup);
+    expect(p).toContain('idx_node_parent_kind');
+    expect(p).not.toContain('idx_node_deleted');
+    // The trash list still has an index for deleted nodes
+    const trash = await plan(adapter, 'SELECT id FROM node WHERE deleted_at IS NOT NULL AND id != ?');
+    expect(trash).toContain('idx_node_deleted');
+  });
+});

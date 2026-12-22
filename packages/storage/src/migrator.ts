@@ -23,7 +23,10 @@ CREATE TABLE IF NOT EXISTS node (
 CREATE INDEX IF NOT EXISTS idx_node_parent ON node (parent_id, position);
 CREATE INDEX IF NOT EXISTS idx_node_kind ON node (kind);
 CREATE INDEX IF NOT EXISTS idx_node_updated ON node (updated_at);
-CREATE INDEX IF NOT EXISTS idx_node_deleted ON node (deleted_at);
+-- Partial: only deleted rows. A full index on deleted_at led the query planner
+-- to scan every live node for "deleted_at IS NULL" instead of using parent_id.
+CREATE INDEX IF NOT EXISTS idx_node_deleted ON node (deleted_at) WHERE deleted_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_node_parent_kind ON node (parent_id, kind);
 
 CREATE TABLE IF NOT EXISTS node_tag (
   node_id TEXT NOT NULL,
@@ -275,5 +278,16 @@ export async function runMigrations(adapter: StorageAdapter): Promise<void> {
   }
   if (currentVersion < 3) {
     await adapter.execute('INSERT INTO migration_version (version, applied_at) VALUES (3, ?)', [Date.now()]);
+  }
+
+  if (currentVersion < 4) {
+    // Faster lookups by parent: swap the full deleted_at index for a partial
+    // one (see INITIAL_SCHEMA) and index fields by their owner.
+    await adapter.execute('DROP INDEX IF EXISTS idx_node_deleted');
+    await adapter.execute(
+      'CREATE INDEX IF NOT EXISTS idx_node_deleted ON node (deleted_at) WHERE deleted_at IS NOT NULL'
+    );
+    await adapter.execute('CREATE INDEX IF NOT EXISTS idx_node_parent_kind ON node (parent_id, kind)');
+    await adapter.execute('INSERT INTO migration_version (version, applied_at) VALUES (4, ?)', [Date.now()]);
   }
 }
