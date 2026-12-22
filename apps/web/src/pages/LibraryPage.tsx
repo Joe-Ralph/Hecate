@@ -19,7 +19,7 @@ import { OutlinerNode } from '../components/OutlinerNode';
 export interface LibraryPageProps {
   onOpenNodePicker?: (nodeId: string) => void;
   onOpenTagPicker?: (nodeId: string) => void;
-  onOpenFieldPicker?: (nodeId: string) => void;
+  onOpenFieldPicker?: (nodeId: string, onDismiss?: () => void) => void;
 }
 
 export const LibraryPage: React.FC<LibraryPageProps> = ({

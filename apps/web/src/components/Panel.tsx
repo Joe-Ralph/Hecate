@@ -30,7 +30,7 @@ export interface PanelProps {
   totalPanels: number;
   onOpenNodePicker?: (nodeId: string) => void;
   onOpenTagPicker?: (nodeId: string) => void;
-  onOpenFieldPicker?: (nodeId: string) => void;
+  onOpenFieldPicker?: (nodeId: string, onDismiss?: () => void) => void;
   onEditSupertag?: (tagDefId: string) => void;
   onClosePanel?: (panelIndex: number) => void;
   onOpenMovePicker?: () => void;

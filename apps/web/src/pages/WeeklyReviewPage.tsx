@@ -232,7 +232,7 @@ export const WeeklyReviewPage: React.FC<Props> = ({ onOpenHistory, onOpenLearnin
                   >
                     <div className="flex items-center gap-2 text-[13px] font-medium">
                       {dayName(d.iso)}
-                      {dot && <span className={`w-1.5 h-1.5 rounded-full ${dot}`} aria-hidden />}
+                      {dot && <span className={`shrink-0 w-1.5 h-1.5 rounded-full ${dot}`} aria-hidden />}
                     </div>
                     <div className="text-[12px] leading-[18px] text-[var(--text-tertiary)] line-clamp-2">
                       {d.items.length > 0
@@ -247,8 +247,8 @@ export const WeeklyReviewPage: React.FC<Props> = ({ onOpenHistory, onOpenLearnin
             })}
           </ol>
           <div className="px-2 pt-4 flex gap-3 text-[11px] text-[var(--text-muted)]">
-            <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[var(--green)]" /> finished something</span>
-            <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[var(--text-faint)]" /> notes only</span>
+            <span className="inline-flex items-center gap-1"><span className="shrink-0 w-1.5 h-1.5 rounded-full bg-[var(--green)]" /> finished something</span>
+            <span className="inline-flex items-center gap-1"><span className="shrink-0 w-1.5 h-1.5 rounded-full bg-[var(--text-faint)]" /> notes only</span>
           </div>
         </aside>
 
@@ -276,7 +276,7 @@ export const WeeklyReviewPage: React.FC<Props> = ({ onOpenHistory, onOpenLearnin
                   {review.sections.map((s) => (
                     <section key={s.title}>
                       <h2 className="flex items-center gap-2 text-[15px] font-semibold">
-                        <span className="w-2 h-2 rounded-full border-[1.5px] border-[var(--text-muted)]" aria-hidden />
+                        <span className="shrink-0 w-2 h-2 rounded-full border-[1.5px] border-[var(--text-muted)]" aria-hidden />
                         {s.tag ? `#${s.tag}` : s.title}
                       </h2>
                       <ul className="mt-2 ml-1 space-y-1.5">

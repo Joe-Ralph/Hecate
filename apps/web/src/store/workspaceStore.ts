@@ -285,9 +285,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const todayIso = formatDate(new Date());
       const todayNode = await db.nodes.getOrCreateDayNode(todayIso);
 
-      // Ensure sample initial content if today is empty
-      const children = await db.nodes.getChildren(todayNode.id);
-      if (children.length === 0) {
+      // Welcome notes go into a brand-new workspace only. Checking just for an
+      // empty today added them again on every new day the app opened on.
+      // Deleted notes count too, so clearing the workspace doesn't bring them back.
+      const anyNote = await adapter.query<{ id: string }>(
+        "SELECT id FROM node WHERE kind = 'content' LIMIT 1"
+      );
+      if (anyNote.length === 0) {
         const taskTag = await db.tags.getTagByName('task');
         const n1 = await db.nodes.create({
           parent_id: todayNode.id,

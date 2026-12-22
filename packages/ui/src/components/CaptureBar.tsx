@@ -510,7 +510,7 @@ export const CaptureBar: React.FC<CaptureBarProps> = ({
                   }`}
                 >
                   <div className="flex items-center space-x-2">
-                    <div className="w-2.5 h-2.5 rounded-[2px]" style={{ backgroundColor: color }} />
+                    <div className="shrink-0 w-2.5 h-2.5 rounded-[2px]" style={{ backgroundColor: color }} />
                     <span className="font-medium">#{t.name}</span>
                   </div>
                   {t.fieldCount !== undefined && t.fieldCount > 0 && (

@@ -73,6 +73,12 @@ export const App: React.FC = () => {
   const [nodePickerTargetId, setNodePickerTargetId] = useState<string | null>(null);
   const [tagPickerTargetId, setTagPickerTargetId] = useState<string | null>(null);
   const [fieldPickerTargetId, setFieldPickerTargetId] = useState<string | null>(null);
+  // Closing the field list without picking runs this, so a typed ">" comes back as text
+  const fieldPickerDismissRef = useRef<(() => void) | undefined>(undefined);
+  const openFieldPicker = (nid: string, onDismiss?: () => void) => {
+    fieldPickerDismissRef.current = onDismiss;
+    setFieldPickerTargetId(nid);
+  };
   const [customCommands, setCustomCommands] = useState<CommandRecord[]>([]);
   const [focusedNodeTagIds, setFocusedNodeTagIds] = useState<string[]>([]);
   const [supertagModalConfig, setSupertagModalConfig] = useState<{
@@ -597,7 +603,7 @@ export const App: React.FC = () => {
             <HomePage
               onOpenNodePicker={(nid) => setNodePickerTargetId(nid)}
               onOpenTagPicker={(nid) => setTagPickerTargetId(nid)}
-              onOpenFieldPicker={(nid) => setFieldPickerTargetId(nid)}
+              onOpenFieldPicker={openFieldPicker}
               onEditSupertag={(tid) => setSupertagModalConfig({ isOpen: true, tagId: tid })}
             />
           )}
@@ -619,7 +625,7 @@ export const App: React.FC = () => {
                   totalPanels={store.activePanels.length}
                   onOpenNodePicker={(nid) => setNodePickerTargetId(nid)}
                   onOpenTagPicker={(nid) => setTagPickerTargetId(nid)}
-                  onOpenFieldPicker={(nid) => setFieldPickerTargetId(nid)}
+                  onOpenFieldPicker={openFieldPicker}
                   onEditSupertag={(tid) => setSupertagModalConfig({ isOpen: true, tagId: tid })}
                   onClosePanel={(i) => store.closePanel(i)}
                   onOpenMovePicker={() => store.requestMoveNodes([...store.selectedNodeIds])}
@@ -634,7 +640,7 @@ export const App: React.FC = () => {
             <LibraryPage
               onOpenNodePicker={(nid) => setNodePickerTargetId(nid)}
               onOpenTagPicker={(nid) => setTagPickerTargetId(nid)}
-              onOpenFieldPicker={(nid) => setFieldPickerTargetId(nid)}
+              onOpenFieldPicker={openFieldPicker}
             />
           )}
           {activeNav === 'calendar' && <CalendarPage />}
@@ -798,6 +804,12 @@ export const App: React.FC = () => {
         isOpen={Boolean(fieldPickerTargetId)}
         nodeId={fieldPickerTargetId}
         onClose={() => setFieldPickerTargetId(null)}
+        onDismiss={() => {
+          const undo = fieldPickerDismissRef.current;
+          fieldPickerDismissRef.current = undefined;
+          setFieldPickerTargetId(null);
+          undo?.();
+        }}
       />
 
       <SupertagModal

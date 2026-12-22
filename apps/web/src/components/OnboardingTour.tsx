@@ -64,7 +64,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ onFinish }) => {
             {STEPS.map((_, i) => (
               <div
                 key={i}
-                className={`w-2 h-2 rounded-full ${
+                className={`shrink-0 w-2 h-2 rounded-full ${
                   i === step ? 'bg-[var(--accent)]' : 'bg-[var(--border-strong)]'
                 }`}
               />

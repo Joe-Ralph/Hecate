@@ -139,7 +139,7 @@ export const CoachRail: React.FC<CoachRailProps> = ({
           <Sparkles className="w-4 h-4 text-[var(--accent)]" strokeWidth={2} />
         </button>
         {reflections.length > 0 && (
-          <div className="w-2 h-2 rounded-full bg-[var(--green)] mt-3 animate-pulse" />
+          <div className="shrink-0 w-2 h-2 rounded-full bg-[var(--green)] mt-3 animate-pulse" />
         )}
       </aside>
     );

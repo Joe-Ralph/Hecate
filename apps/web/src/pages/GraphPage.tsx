@@ -690,7 +690,7 @@ export const GraphPage: React.FC = () => {
                 }`}
               >
                 <span
-                  className="w-2.5 h-2.5 rounded-full"
+                  className="shrink-0 w-2.5 h-2.5 rounded-full"
                   style={{
                     backgroundColor: GRAPH_TAG_VARS[name] ? `var(${GRAPH_TAG_VARS[name]})` : 'var(--graph-node)',
                   }}
@@ -701,7 +701,7 @@ export const GraphPage: React.FC = () => {
               </button>
             ))}
             <span className="flex items-center space-x-1.5 text-[12px]">
-              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'var(--graph-node)' }} />
+              <span className="shrink-0 w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'var(--graph-node)' }} />
               <span className="text-[var(--text-secondary)]">other</span>
             </span>
           </div>

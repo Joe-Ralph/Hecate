@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { nodeLabel } from '../lib/dayLabel';
+import { dayLabel, nodeLabel } from '../lib/dayLabel';
 import {
   Calendar,
   CalendarDays,
@@ -34,7 +34,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const store = useWorkspaceStore();
   const [supertags, setSupertags] = useState<NodeRecord[]>([]);
   const [pinnedNodes, setPinnedNodes] = useState<NodeRecord[]>([]);
-  const [recentNodes, setRecentNodes] = useState<NodeRecord[]>([]);
+  const [recentNodes, setRecentNodes] = useState<(NodeRecord & { parent_kind?: string | null; parent_content?: string | null })[]>([]);
   const [tagCounts, setTagCounts] = useState<Record<string, number>>({});
   const show = useDisplayText([...pinnedNodes, ...recentNodes].map((n) => n.content));
 
@@ -43,7 +43,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     getPinnedNodes(store.db).then(setPinnedNodes);
     store.db.adapter
       .query<any>(
-        "SELECT * FROM node WHERE kind IN ('content', 'day', 'search') AND deleted_at IS NULL AND content != '' ORDER BY updated_at DESC LIMIT 5"
+        `SELECT n.*, p.kind AS parent_kind, p.content AS parent_content FROM node n
+         LEFT JOIN node p ON p.id = n.parent_id
+         WHERE n.kind IN ('content', 'day', 'search') AND n.deleted_at IS NULL AND n.content != ''
+         ORDER BY n.updated_at DESC LIMIT 5`
       )
       .then(setRecentNodes);
     store.db.adapter
@@ -337,7 +340,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => store.openNode(n.id)}
                   className="w-full h-7 px-2.5 rounded-[6px] flex items-center space-x-2 text-[12px] text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
                 >
-                  <div className="w-1.5 h-1.5 rounded-full bg-[var(--accent)]" />
+                  <div className="shrink-0 w-1.5 h-1.5 rounded-full bg-[var(--accent)]" />
                   <span className="truncate">{show(n.content) || 'Untitled'}</span>
                 </button>
               ))
@@ -352,17 +355,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
               Recent
             </div>
             <div className="space-y-0.5">
-              {recentNodes.map((n) => (
+              {recentNodes.map((n, _i, all) => {
+                const label = nodeLabel(n, show(n.content));
+                // Two notes with the same name: say which day each sits under
+                const twin = all.some((o) => o.id !== n.id && nodeLabel(o, show(o.content)) === label);
+                const where = twin && n.parent_kind === 'day' && n.parent_content ? dayLabel(n.parent_content) : '';
+                return (
                 <button
                   key={n.id}
                   type="button"
                   onClick={() => store.openNode(n.id)}
                   className="w-full h-7 px-2.5 rounded-[6px] flex items-center space-x-2 text-[12px] text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
                 >
-                  <div className="w-1.5 h-1.5 rounded-full bg-[var(--text-faint)]" />
-                  <span className="truncate">{nodeLabel(n, show(n.content))}</span>
+                  <div className="shrink-0 w-1.5 h-1.5 rounded-full bg-[var(--text-faint)]" />
+                  <span className="truncate min-w-0 flex-1 text-left">{label}</span>
+                  {where && (
+                    <span className="shrink-0 text-[11px] text-[var(--text-faint)]">{where}</span>
+                  )}
                 </button>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

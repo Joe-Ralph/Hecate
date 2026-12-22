@@ -31,7 +31,7 @@ export interface OutlinerNodeProps {
   onZoomNode?: (nodeId: string) => void;
   onOpenNodePicker?: (nodeId: string) => void;
   onOpenTagPicker?: (nodeId: string) => void;
-  onOpenFieldPicker?: (nodeId: string) => void;
+  onOpenFieldPicker?: (nodeId: string, onDismiss?: () => void) => void;
   onEditSupertag?: (tagDefId: string) => void;
 }
 
@@ -437,7 +437,7 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
       checkDateTrigger(editor);
     },
     editorProps: {
-      handleKeyDown: (_view, event) => {
+      handleKeyDown: (view, event) => {
         // Handle inline supertag autocomplete navigation
         if (hashStateRef.current.active) {
           const filtered = getFilteredTags();
@@ -609,8 +609,18 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
           store.moveSibling(node.id, 'down');
           return true;
         }
-        if (event.key === '>') {
-          onOpenFieldPicker?.(node.id);
+        if (event.key === '>' && onOpenFieldPicker && !event.metaKey && !event.ctrlKey) {
+          // ">" opens the field list instead of being typed. If the list is
+          // closed without a pick, the ">" goes back where it was typed.
+          event.preventDefault();
+          const at = view.state.selection.from;
+          onOpenFieldPicker(node.id, () => {
+            if ((view as any).isDestroyed) return;
+            const pos = Math.min(at, view.state.doc.content.size);
+            view.dispatch(view.state.tr.insertText('>', pos));
+            view.focus();
+          });
+          return true;
         }
         return false;
       },
@@ -908,7 +918,7 @@ export const OutlinerNode: React.FC<OutlinerNodeProps> = ({
                           }`}
                         >
                           <div className="flex items-center space-x-2">
-                            <div className="w-2.5 h-2.5 rounded-[2px]" style={{ backgroundColor: color }} />
+                            <div className="shrink-0 w-2.5 h-2.5 rounded-[2px]" style={{ backgroundColor: color }} />
                             <span className="font-medium">#{t.content}</span>
                           </div>
                           {fieldCount > 0 && (

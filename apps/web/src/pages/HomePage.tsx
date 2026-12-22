@@ -17,7 +17,7 @@ const TODAY_VIEWS = [
 export interface HomePageProps {
   onOpenNodePicker?: (nodeId: string) => void;
   onOpenTagPicker?: (nodeId: string) => void;
-  onOpenFieldPicker?: (nodeId: string) => void;
+  onOpenFieldPicker?: (nodeId: string, onDismiss?: () => void) => void;
   onEditSupertag?: (tagDefId: string) => void;
 }
 

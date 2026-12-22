@@ -67,7 +67,7 @@ export const CardsView: React.FC<CardsViewProps> = ({
               <div className="flex items-center space-x-2">
                 {col.color && (
                   <div
-                    className="w-2 h-2"
+                    className="shrink-0 w-2 h-2"
                     style={{ backgroundColor: col.color }}
                   />
                 )}

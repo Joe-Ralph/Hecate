@@ -89,7 +89,7 @@ export const ReferenceChip: React.FC<ReferenceChipProps> = ({
             <div className="space-y-1.5 mt-2.5 pt-2 border-t border-[var(--border-subtle)]">
               {effectivePreviewChildren.slice(0, 5).map((child, idx) => (
                 <div key={idx} className="flex items-center space-x-2 text-[12px] text-[var(--text-muted)]">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[var(--text-faint)]" />
+                  <div className="shrink-0 w-1.5 h-1.5 rounded-full bg-[var(--text-faint)]" />
                   <span className="truncate">{child}</span>
                 </div>
               ))}

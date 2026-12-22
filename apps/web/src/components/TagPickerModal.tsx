@@ -102,7 +102,7 @@ export const TagPickerModal: React.FC<TagPickerModalProps> = ({
                 className="px-3 py-2 rounded-[6px] hover:bg-[var(--bg-hover)] cursor-pointer flex items-center justify-between text-[13px] transition-colors group"
               >
                 <div className="flex items-center space-x-2">
-                  <div className="w-2.5 h-2.5 rounded-[2px]" style={{ backgroundColor: color }} />
+                  <div className="shrink-0 w-2.5 h-2.5 rounded-[2px]" style={{ backgroundColor: color }} />
                   <span className="font-medium text-[var(--text-primary)]">#{t.content}</span>
                 </div>
                 <div className="flex items-center space-x-2 text-[11px] font-mono text-[var(--text-faint)]">

@@ -377,7 +377,7 @@ export const FieldRow: React.FC<FieldRowProps> = ({
           <span>+ {name}</span>
           {required && (
             <span
-              className="w-1.5 h-1.5 rounded-full bg-[var(--red)]"
+              className="shrink-0 w-1.5 h-1.5 rounded-full bg-[var(--red)]"
               title="Required field is empty"
             />
           )}
